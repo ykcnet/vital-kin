@@ -134,5 +134,7 @@ void main() {
 
     expect(find.text('觀察 · 體重與收縮壓'), findsOneWidget);
     expect(find.textContaining('觀察到關聯'), findsOneWidget);
+    expect(find.text('722 量測週'), findsOneWidget);
+    expect(find.textContaining('0/7 天完成'), findsOneWidget);
   });
 }

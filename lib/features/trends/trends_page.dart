@@ -7,6 +7,7 @@ import '../../app/theme/app_theme.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/rules/bp_summary.dart';
 import '../../domain/rules/insights.dart';
+import '../../domain/rules/measurement_week.dart';
 import '../../domain/rules/trend_series.dart';
 import '../../domain/rules/weight_summary.dart';
 import '../blood_pressure/providers/bp_providers.dart';
@@ -107,6 +108,7 @@ class _BpTrendState extends ConsumerState<_BpTrend> {
                   if (summary != null)
                     _BpSummaryCard(summary: summary, window: _window),
                   _WeightBpInsightCard(profileId: widget.profile.id),
+                  _MeasurementWeekCard(profileId: widget.profile.id),
                 ],
               );
             },
@@ -669,6 +671,58 @@ class _WeightBpInsightCard extends ConsumerWidget {
               Text(
                 'r = ${insight.correlation.toStringAsFixed(2)}、'
                 '${insight.sampleDays} 天；觀察到關聯，非因果。',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MeasurementWeekCard extends ConsumerWidget {
+  const _MeasurementWeekCard({required this.profileId});
+
+  final String profileId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final readings = ref.watch(bpReadingsProvider(profileId)).value;
+    if (readings == null) return const SizedBox.shrink();
+
+    final progress = sevenDayMeasurementProgress(
+      readings,
+      today: DateTime.now(),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '722 量測週',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              LinearProgressIndicator(value: progress.ratio),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${progress.completedDays}/${progress.totalDays} 天完成'
+                '（每天早、晚各 2 次）',
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '連續 7 天的早晚量測，可讓平均值更可靠。',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
