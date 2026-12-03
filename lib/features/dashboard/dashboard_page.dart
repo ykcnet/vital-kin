@@ -8,6 +8,7 @@ import '../../domain/rules/blood_pressure.dart';
 import '../blood_pressure/providers/bp_providers.dart';
 import '../weight/providers/weight_providers.dart';
 import '../profile/providers/profile_providers.dart';
+import '../settings/providers/reminder_providers.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -16,6 +17,9 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncProfile = ref.watch(myProfileProvider);
     final profile = asyncProfile.value;
+    if (profile != null) {
+      ref.watch(reminderSyncProvider(profile.id));
+    }
 
     return Scaffold(
       appBar: AppBar(

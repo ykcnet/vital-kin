@@ -13,6 +13,7 @@ import '../../../domain/rules/blood_pressure.dart';
 import '../../../domain/rules/bp_assessment.dart';
 import '../../../domain/validators/bp_input_validators.dart';
 import '../../profile/providers/profile_providers.dart';
+import '../../settings/providers/reminder_providers.dart';
 import '../providers/bp_providers.dart';
 
 /// 新增血壓（S-02）。目標：熟悉使用者 15 秒內完成（F-01）。
@@ -154,6 +155,15 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
       await ref.read(bpReadingRepositoryProvider).save(reading);
       ref.invalidate(latestBpProvider);
       ref.invalidate(bpReadingsProvider(profile.id));
+      final reminders = await ref
+          .read(reminderRepositoryProvider)
+          .listForProfile(profile.id);
+      unawaited(
+        ref
+            .read(reminderSchedulerProvider)
+            .sync(reminders, skipToday: true)
+            .onError((_, _) {}),
+      );
 
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
@@ -190,6 +200,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
                     .delete(reading.id);
                 container.invalidate(latestBpProvider);
                 container.invalidate(bpReadingsProvider(profile.id));
+                container.invalidate(reminderSyncProvider(profile.id));
               },
             ),
           ),

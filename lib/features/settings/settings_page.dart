@@ -62,9 +62,7 @@ class SettingsPage extends ConsumerWidget {
       final repository = ref.read(reminderRepositoryProvider);
       await repository.setEnabled(profile.id, type, enabled);
       ref.invalidate(remindersProvider(profile.id));
-      await ref
-          .read(reminderSchedulerProvider)
-          .sync(await repository.listForProfile(profile.id));
+      ref.invalidate(reminderSyncProvider(profile.id));
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -164,10 +162,7 @@ class SettingsPage extends ConsumerWidget {
 
       final restoredProfile = await ref.read(myProfileProvider.future);
       if (restoredProfile != null) {
-        final repository = ref.read(reminderRepositoryProvider);
-        await ref.read(reminderSchedulerProvider).sync(
-              await repository.listForProfile(restoredProfile.id),
-            );
+        ref.invalidate(reminderSyncProvider(restoredProfile.id));
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

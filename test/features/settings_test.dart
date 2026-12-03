@@ -129,17 +129,35 @@ void main() {
     expect(find.text('設定備份密碼'), findsOneWidget);
     expect(find.text('密碼（至少 8 碼）'), findsOneWidget);
   });
+  testWidgets('當天已記錄血壓時，提醒同步會跳過今天', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final scheduler = _FakeScheduler();
+    await pumpApp(tester, db, scheduler: scheduler);
+    await createProfile(tester);
+
+    await tester.tap(find.text('記錄血壓'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '132');
+    await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '84');
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+
+    expect(scheduler.lastSkipToday, isTrue);
+  });
 }
 
 class _FakeScheduler implements ReminderScheduler {
   bool allowed = true;
   List<Reminder> synced = <Reminder>[];
+  bool? lastSkipToday;
 
   @override
   Future<bool> requestPermission() async => allowed;
 
   @override
-  Future<void> sync(List<Reminder> reminders) async {
+  Future<void> sync(List<Reminder> reminders, {bool skipToday = false}) async {
     synced = reminders;
+    lastSkipToday = skipToday;
   }
 }
