@@ -28,6 +28,7 @@
 - F-13 體重 OCR：體重頁可拍照辨識體重計（優先抓 kg、支援全形小數），只填入欄位供確認
 - 紀錄編輯：紀錄頁點血壓／體重可直接修改（沿用新增頁、保留原 id）
 - 一般模式儲存血壓／體重後也提供 5 秒「復原」（原本只有長輩模式）
+- Release 建置：補 ML Kit 的 R8 `-dontwarn` 規則；APK release（104.4 MB universal）與 Windows release 成功，release APK 已實機啟動（無 debug banner）
 - F-12 收尾：CSV 匯出（UTF-8 BOM、血壓＋體重、Excel 可讀）與「刪除全部資料」（確認後清空個人資料／紀錄／提醒、清除通知並回到建立畫面）
 - F-12 資料庫加密：`sqlite3mc` hook（SQLite3MultipleCiphers）、金鑰放 `flutter_secure_storage`；既有明文 DB 首次啟動自動 `VACUUM INTO`＋`rekey`；實機確認檔頭已非明文、舊資料保留
 - F-15 同步骨架：schema v4 新增 `sync_outbox`，profile／血壓／體重／提醒寫入與刪除都會排隊；`SyncService.pushPending()` 推送後標記已同步；`supabase/migrations/0001_init.sql` 建表＋RLS（owner_id = auth.uid()）
