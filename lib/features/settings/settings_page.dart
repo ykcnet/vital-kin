@@ -10,6 +10,7 @@ import '../../domain/entities/reminder.dart';
 import '../blood_pressure/providers/bp_providers.dart';
 import '../profile/providers/profile_providers.dart';
 import '../weight/providers/weight_providers.dart';
+import '../auth/providers/auth_providers.dart';
 import 'providers/backup_providers.dart';
 import 'providers/data_providers.dart';
 import 'providers/reminder_providers.dart';
@@ -242,6 +243,21 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final service = ref.read(authServiceProvider);
+    if (service == null) return;
+    try {
+      await service.signOut();
+      ref.invalidate(authSessionProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('登出失敗：$e')),
+        );
+      }
+    }
+  }
+
   void _showDisclaimer(BuildContext context) {
     showDialog<void>(
       context: context,
@@ -265,6 +281,8 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider);
+    final authService = ref.watch(authServiceProvider);
+    final session = ref.watch(authSessionProvider);
     final reminders =
         profile == null ? null : ref.watch(remindersProvider(profile.id));
 
@@ -284,6 +302,48 @@ class SettingsPage extends ConsumerWidget {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/profile'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: session.when(
+              loading: () => const ListTile(
+                leading: Icon(Icons.cloud_outlined),
+                title: Text('帳號與同步'),
+                subtitle: Text('載入中…'),
+              ),
+              error: (e, _) => ListTile(
+                leading: const Icon(Icons.cloud_off),
+                title: const Text('帳號與同步'),
+                subtitle: Text('讀取失敗：$e'),
+              ),
+              data: (value) {
+                if (authService == null) {
+                  return const ListTile(
+                    leading: Icon(Icons.cloud_off),
+                    title: Text('帳號與同步'),
+                    subtitle: Text('尚未設定 Supabase'),
+                  );
+                }
+                if (value == null) {
+                  return ListTile(
+                    leading: const Icon(Icons.login),
+                    title: const Text('登入'),
+                    subtitle: const Text('Email 驗證碼'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/login'),
+                  );
+                }
+                return ListTile(
+                  leading: const Icon(Icons.cloud_done),
+                  title: Text(value.email),
+                  subtitle: const Text('已登入'),
+                  trailing: TextButton(
+                    onPressed: () => _signOut(context, ref),
+                    child: const Text('登出'),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: AppSpacing.md),

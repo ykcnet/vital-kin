@@ -1444,3 +1444,4 @@ vital-kin/
 | v1.13 | 2026-12-03 | F-12 收尾：CSV 匯出（UTF-8 BOM）與刪除全部資料（含通知清除）；DB 加密仍待做 |
 | v1.14 | 2026-12-03 | F-12 資料庫加密：SQLite3MultipleCiphers、金鑰存安全儲存、明文 DB 自動遷移；實機驗證通過 |
 | v1.15 | 2026-12-03 | F-15 同步骨架：本機 Outbox、推送服務、Supabase schema／RLS；尚未接遠端 |
+| v1.16 | 2026-12-03 | F-15 登入骨架：Email OTP 登入頁、Auth 抽象、設定頁帳號區塊；金鑰以 dart-define 注入 |

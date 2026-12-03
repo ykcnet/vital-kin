@@ -123,7 +123,11 @@ void main() {
     await createProfile(tester);
     await openSettings(tester);
 
-    await tester.ensureVisible(find.text('匯出備份'));
+    await tester.scrollUntilVisible(
+      find.text('匯出備份'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('匯出備份'));
     await tester.pumpAndSettle();

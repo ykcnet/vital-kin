@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/notifications/notification_service.dart';
 import '../features/weight/pages/weight_entry_page.dart';
 
+import '../features/auth/pages/login_page.dart';
 import '../features/blood_pressure/pages/bp_entry_page.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/profile/pages/my_profile_page.dart';
@@ -115,6 +116,10 @@ GoRouter createRouter() => GoRouter(
     GoRoute(
       path: '/profile',
       builder: (context, state) => const ProfileFormPage(),
+    ),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const LoginPage(),
     ),
   ],
 );
