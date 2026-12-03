@@ -5,16 +5,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vital_kin/app/app.dart';
 import 'package:vital_kin/core/database/database_provider.dart';
 import 'package:vital_kin/data/local/app_database.dart';
+import 'package:vital_kin/data/sync/sync_service.dart';
 import 'package:vital_kin/domain/auth/auth_service.dart';
+import 'package:vital_kin/domain/sync/sync_models.dart';
 import 'package:vital_kin/features/auth/providers/auth_providers.dart';
+import 'package:vital_kin/features/settings/providers/sync_providers.dart';
 
 void main() {
-  Future<void> pumpApp(WidgetTester tester, AppDatabase db, AuthService auth) {
+  Future<void> pumpApp(
+    WidgetTester tester,
+    AppDatabase db,
+    AuthService auth, {
+    SyncService? sync,
+  }) {
     return tester.pumpWidget(
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           authServiceProvider.overrideWithValue(auth),
+          if (sync != null) syncServiceProvider.overrideWithValue(sync),
         ],
         child: const VitalKinApp(),
       ),
@@ -81,6 +90,36 @@ void main() {
     expect(find.text('登入'), findsWidgets);
     expect(auth.session, isNull);
   });
+  testWidgets('登入後可立即同步', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final auth = _FakeAuthService()
+      ..session = const AuthSession(userId: 'u1', email: 'me@example.com');
+    final remote = _FakeSyncRemote();
+    await pumpApp(tester, db, auth, sync: SyncService(db, remote));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('設定').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('立即同步'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('同步完成'), findsOneWidget);
+    expect(remote.pullCalled, isTrue);
+  });
+}
+
+class _FakeSyncRemote implements SyncRemote {
+  bool pullCalled = false;
+
+  @override
+  Future<void> push(List<SyncChange> changes) async {}
+
+  @override
+  Future<List<SyncChange>> pull() async {
+    pullCalled = true;
+    return const <SyncChange>[];
+  }
 }
 
 class _FakeAuthService implements AuthService {

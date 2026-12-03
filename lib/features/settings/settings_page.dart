@@ -15,6 +15,7 @@ import 'providers/backup_providers.dart';
 import 'providers/data_providers.dart';
 import 'providers/reminder_providers.dart';
 import 'providers/report_providers.dart';
+import 'providers/sync_providers.dart';
 
 const String _appVersion = '1.0.0';
 
@@ -243,6 +244,33 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _syncNow(BuildContext context, WidgetRef ref) async {
+    final service = ref.read(syncServiceProvider);
+    if (service == null) return;
+    try {
+      final pushed = await service.pushPending();
+      final pulled = await service.pull();
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(latestBpProvider);
+      ref.invalidate(bpReadingsProvider);
+      ref.invalidate(latestWeightProvider);
+      ref.invalidate(weightReadingsProvider);
+      ref.invalidate(remindersProvider);
+      ref.invalidate(reminderSyncProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('同步完成：上傳 $pushed、下載 $pulled')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('同步失敗：$e')),
+        );
+      }
+    }
+  }
+
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final service = ref.read(authServiceProvider);
     if (service == null) return;
@@ -334,14 +362,25 @@ class SettingsPage extends ConsumerWidget {
                     onTap: () => context.push('/login'),
                   );
                 }
-                return ListTile(
-                  leading: const Icon(Icons.cloud_done),
-                  title: Text(value.email),
-                  subtitle: const Text('已登入'),
-                  trailing: TextButton(
-                    onPressed: () => _signOut(context, ref),
-                    child: const Text('登出'),
-                  ),
+                return Column(
+                  children: <Widget>[
+                    ListTile(
+                      leading: const Icon(Icons.cloud_done),
+                      title: Text(value.email),
+                      subtitle: const Text('已登入'),
+                      trailing: TextButton(
+                        onPressed: () => _signOut(context, ref),
+                        child: const Text('登出'),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.sync),
+                      title: const Text('立即同步'),
+                      subtitle: const Text('上傳待同步並下載遠端變更'),
+                      onTap: () => _syncNow(context, ref),
+                    ),
+                  ],
                 );
               },
             ),

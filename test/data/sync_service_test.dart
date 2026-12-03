@@ -65,13 +65,159 @@ void main() {
         remote.pushed.lastWhere((c) => c.entityId == 'b1');
     expect(deleteChange.operation, 'delete');
   });
+
+  test('push 會帶完整欄位', () async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final remote = _FakeRemote();
+    await DriftProfileRepository(db).save(
+      const Profile(id: 'p', name: '王大明'),
+    );
+    await DriftBpReadingRepository(db).save(
+      BpReading(
+        id: 'b1',
+        profileId: 'p',
+        measuredAt: DateTime.utc(2026, 12, 3),
+        systolic: 132,
+        diastolic: 84,
+      ),
+    );
+
+    await SyncService(db, remote).pushPending();
+    final bp = remote.pushed.firstWhere((c) => c.entityType == 'bp_reading');
+    expect(bp.payload?['systolic'], 132);
+    expect(bp.payload?['diastolic'], 84);
+  });
+
+  test('pull 以 updatedAt 做 LWW', () async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final remote = _FakeRemote();
+    await DriftProfileRepository(db).save(
+      const Profile(id: 'p', name: '王大明'),
+    );
+    await DriftBpReadingRepository(db).save(
+      BpReading(
+        id: 'b1',
+        profileId: 'p',
+        measuredAt: DateTime.utc(2026, 12, 3),
+        systolic: 132,
+        diastolic: 84,
+      ),
+    );
+
+    final future = DateTime.now().toUtc().add(const Duration(hours: 1));
+    remote.pulled = <SyncChange>[
+      SyncChange(
+        entityType: 'bp_reading',
+        entityId: 'b1',
+        operation: 'upsert',
+        changedAt: future,
+        payload: <String, dynamic>{
+          'id': 'b1',
+          'profileId': 'p',
+          'measuredAt': DateTime.utc(2026, 12, 3).toIso8601String(),
+          'systolic': 150,
+          'diastolic': 95,
+          'updatedAt': future.toIso8601String(),
+        },
+      ),
+    ];
+
+    expect(await SyncService(db, remote).pull(), 1);
+    final readings = await DriftBpReadingRepository(db).listForProfile('p');
+    expect(readings.single.systolic, 150);
+  });
+
+  test('pull 較舊的伺服器資料不會覆蓋本機', () async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final remote = _FakeRemote();
+    await DriftProfileRepository(db).save(
+      const Profile(id: 'p', name: '王大明'),
+    );
+    await DriftBpReadingRepository(db).save(
+      BpReading(
+        id: 'b1',
+        profileId: 'p',
+        measuredAt: DateTime.utc(2026, 12, 3),
+        systolic: 132,
+        diastolic: 84,
+      ),
+    );
+
+    remote.pulled = <SyncChange>[
+      SyncChange(
+        entityType: 'bp_reading',
+        entityId: 'b1',
+        operation: 'upsert',
+        changedAt: DateTime.utc(2000),
+        payload: <String, dynamic>{
+          'id': 'b1',
+          'profileId': 'p',
+          'measuredAt': DateTime.utc(2026, 12, 3).toIso8601String(),
+          'systolic': 99,
+          'diastolic': 60,
+          'updatedAt': DateTime.utc(2000).toIso8601String(),
+        },
+      ),
+    ];
+
+    expect(await SyncService(db, remote).pull(), 0);
+    final readings = await DriftBpReadingRepository(db).listForProfile('p');
+    expect(readings.single.systolic, 132);
+  });
+
+  test('pull 的刪除會軟刪除本機資料', () async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final remote = _FakeRemote();
+    await DriftProfileRepository(db).save(
+      const Profile(id: 'p', name: '王大明'),
+    );
+    await DriftBpReadingRepository(db).save(
+      BpReading(
+        id: 'b1',
+        profileId: 'p',
+        measuredAt: DateTime.utc(2026, 12, 3),
+        systolic: 132,
+        diastolic: 84,
+      ),
+    );
+
+    final future = DateTime.now().toUtc().add(const Duration(hours: 1));
+    remote.pulled = <SyncChange>[
+      SyncChange(
+        entityType: 'bp_reading',
+        entityId: 'b1',
+        operation: 'delete',
+        changedAt: future,
+        payload: <String, dynamic>{
+          'id': 'b1',
+          'profileId': 'p',
+          'measuredAt': DateTime.utc(2026, 12, 3).toIso8601String(),
+          'systolic': 132,
+          'diastolic': 84,
+          'updatedAt': future.toIso8601String(),
+          'deletedAt': future.toIso8601String(),
+        },
+      ),
+    ];
+
+    expect(await SyncService(db, remote).pull(), 1);
+    expect(await DriftBpReadingRepository(db).listForProfile('p'), isEmpty);
+  });
 }
 
 class _FakeRemote implements SyncRemote {
   List<SyncChange> pushed = <SyncChange>[];
+  List<SyncChange> pulled = <SyncChange>[];
 
   @override
   Future<void> push(List<SyncChange> changes) async {
     pushed = changes;
   }
+
+  @override
+  Future<List<SyncChange>> pull() async => pulled;
 }

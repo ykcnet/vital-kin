@@ -29,7 +29,8 @@
 - F-12 資料庫加密：`sqlite3mc` hook（SQLite3MultipleCiphers）、金鑰放 `flutter_secure_storage`；既有明文 DB 首次啟動自動 `VACUUM INTO`＋`rekey`；實機確認檔頭已非明文、舊資料保留
 - F-15 同步骨架：schema v4 新增 `sync_outbox`，profile／血壓／體重／提醒寫入與刪除都會排隊；`SyncService.pushPending()` 推送後標記已同步；`supabase/migrations/0001_init.sql` 建表＋RLS（owner_id = auth.uid()）
 - F-15 登入骨架：`AuthService` 抽象＋Supabase Email OTP 實作、`/login` 驗證碼流程、設定頁帳號區塊（登入／登出）；設定從 `SUPABASE_URL`／`SUPABASE_PUBLISHABLE_KEY` 注入，未設定時只顯示說明
-- 測試：117 個全綠（含登入流程與錯誤驗證碼）；`flutter analyze` 零問題
+- F-15 遠端同步程式：Outbox 推送帶完整欄位、pull 以 `updatedAt` LWW 套用（含軟刪除）、camelCase↔snake_case 映射、Supabase remote；設定頁登入後可「立即同步」
+- 測試：124 個全綠（含 LWW、欄位映射、立即同步）；`flutter analyze` 零問題
 - `git init` 完成，首個 commit `bfc7381`（Phase 1 MVP），工作區乾淨
 
 ### [待決]
@@ -44,7 +45,7 @@
 - 實機驗收 OCR：光線、螢幕反光、數字誤判與重拍流程
 - 實機驗收 CSV（Excel 開啟中文）與刪除全部資料
 - 金鑰存在系統安全儲存：重裝／清除安全儲存會失去金鑰，舊 DB 無法解密；需提醒使用者先做加密備份
-- F-15 尚未接遠端：缺 Supabase 專案 URL／key、OTP 設定；push／pull、衝突處理都未接（登入 UI 已完成）
+- F-15 尚未接遠端實測：缺 Supabase 專案 URL／key、OTP 設定；pull 沒有增量游標（每次抓全表），衝突只做 LWW
 - `assets/fonts/NotoSansTC-Regular.ttf` 約 5.7 MB，APK 會變大；若需縮小再做 Big5 常用字子集
 - 舊多成員資料目前直接整庫清除；若之後有真實使用者需改為先匯出再清除
 
@@ -52,7 +53,7 @@
 
 1. Phase 1 收尾：實機驗收（趨勢、提醒、備份）與 1000 筆效能
 2. 趨勢圖若在 Windows 桌機縮放手感不佳，再調整 `FlTransformationConfig`
-3. F-12 已完成；F-15 完成同步與登入骨架，下一步需要 Supabase 專案（URL／publishable key、OTP）才能接遠端 push／pull
+3. F-12 已完成；F-15 同步與登入程式完成，等 Supabase 專案（URL／key、OTP）做端到端測試；pull 尚無增量游標
 
 ### [限制]
 

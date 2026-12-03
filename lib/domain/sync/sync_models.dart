@@ -7,6 +7,7 @@ class SyncChange {
     required this.entityId,
     required this.operation,
     required this.changedAt,
+    this.payload,
   });
 
   final String entityType;
@@ -15,9 +16,15 @@ class SyncChange {
   /// `upsert` 或 `delete`。
   final String operation;
   final DateTime changedAt;
+
+  /// 遠端需要的完整欄位；delete 可為 null。
+  final Map<String, dynamic>? payload;
 }
 
-/// 遠端推送介面；Supabase 實作在 Phase 3 再接。
+/// 遠端同步介面；Supabase 實作之後再接。
 abstract interface class SyncRemote {
   Future<void> push(List<SyncChange> changes);
+
+  /// 拉取伺服器上的變更（含 payload），由本機以 updatedAt 做 LWW。
+  Future<List<SyncChange>> pull();
 }
