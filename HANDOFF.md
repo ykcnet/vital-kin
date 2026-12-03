@@ -56,6 +56,8 @@
 - 實機驗收 OCR：光線、螢幕反光、數字誤判與重拍流程
 - 實機驗收語音輸入：中文數字、環境噪音與麥克風權限
 - 實機驗收 CSV（Excel 開啟中文）與刪除全部資料
+- Release 仍用 debug keystore 簽章；正式側載前需建立自己的 keystore
+- APK 為 universal 104 MB；若要縮小可做 `--split-per-abi`
 - 金鑰存在系統安全儲存：重裝／清除安全儲存會失去金鑰，舊 DB 無法解密；需提醒使用者先做加密備份
 - F-15 尚未接遠端實測：缺 Supabase 專案 URL／key、OTP 設定；自動同步已做，但沒有後端可驗
 - `assets/fonts/NotoSansTC-Regular.ttf` 約 5.7 MB，APK 會變大；若需縮小再做 Big5 常用字子集

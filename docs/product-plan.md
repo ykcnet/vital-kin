@@ -1459,3 +1459,4 @@ vital-kin/
 | v1.28 | 2026-12-03 | 重新設計 App 圖示：愛心＋心跳線＋家人小愛心，Android adaptive／Windows ico |
 | v1.29 | 2026-12-03 | 品牌啟動畫面與通知小圖示 |
 | v1.30 | 2026-12-03 | 一般模式儲存血壓／體重也可 5 秒復原 |
+| v1.31 | 2026-12-03 | Release 建置：ML Kit R8 規則、APK／Windows release 成功；仍用 debug 簽章 |
