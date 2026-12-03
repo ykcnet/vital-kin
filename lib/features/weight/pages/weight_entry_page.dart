@@ -1,0 +1,219 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../app/theme/app_theme.dart';
+import '../../../domain/entities/weight_reading.dart';
+import '../../../domain/validators/bp_input_validators.dart';
+import '../../profile/providers/profile_providers.dart';
+import '../providers/weight_providers.dart';
+
+/// 新增體重（F-02）：0.1 kg 精度；與前次相差 > 3 kg 需確認。
+class WeightEntryPage extends ConsumerStatefulWidget {
+  const WeightEntryPage({super.key});
+
+  @override
+  ConsumerState<WeightEntryPage> createState() => _WeightEntryPageState();
+}
+
+class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _weight = TextEditingController();
+  final _bodyFat = TextEditingController();
+  final _note = TextEditingController();
+
+  DateTime _measuredAt = DateTime.now();
+  bool _isFasting = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _weight.dispose();
+    _bodyFat.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  String _message(BpFieldError error) {
+    return switch (error) {
+      BpFieldError.empty => '必填',
+      BpFieldError.notInteger => '請輸入數字',
+      BpFieldError.outOfRange => '超出範圍',
+      BpFieldError.sbpNotGreaterThanDbp => '',
+    };
+  }
+
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _measuredAt,
+      firstDate: DateTime(now.year - 10),
+      lastDate: now,
+      helpText: '量測日期',
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_measuredAt),
+      helpText: '量測時間',
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      _measuredAt =
+          DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    });
+  }
+
+  Future<bool> _confirmLargeJump(double kg) async {
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null) return true;
+
+    final latest =
+        await ref.read(weightReadingRepositoryProvider).latestForProfile(profile.id);
+    if (latest == null) return true;
+
+    final diff = (kg - latest.weightKg).abs();
+    if (diff <= 3 || !mounted) return true;
+
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('確認體重'),
+        content: Text(
+          '與上次（${latest.weightKg.toStringAsFixed(1)} kg）相差 '
+          '${diff.toStringAsFixed(1)} kg，確定輸入正確嗎？',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('返回修改'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('確定'),
+          ),
+        ],
+      ),
+    );
+    return proceed ?? false;
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null) return;
+
+    setState(() => _saving = true);
+    final kg = double.parse(_weight.text.trim());
+
+    if (!await _confirmLargeJump(kg)) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+
+    final reading = WeightReading(
+      id: const Uuid().v4(),
+      profileId: profile.id,
+      measuredAt: _measuredAt.toUtc(),
+      weightKg: kg,
+      bodyFatPct: double.tryParse(_bodyFat.text.trim()),
+      isFasting: _isFasting,
+      note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+    );
+
+    try {
+      await ref.read(weightReadingRepositoryProvider).save(reading);
+      ref.invalidate(latestWeightProvider);
+      ref.invalidate(weightReadingsProvider(profile.id));
+      if (mounted) context.pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('儲存失敗：$e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(currentProfileProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text('新增體重${profile == null ? '' : ' · ${profile.name}'}')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md + MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          children: <Widget>[
+            TextFormField(
+              controller: _weight,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
+              decoration: const InputDecoration(
+                labelText: '體重',
+                suffixText: 'kg',
+                border: OutlineInputBorder(),
+              ),
+              validator: (v) {
+                final error = BpInputValidators.weight(v);
+                return error == null ? null : _message(error);
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              controller: _bodyFat,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: '體脂率（選填）', suffixText: '%'),
+              validator: (v) {
+                final text = v?.trim() ?? '';
+                if (text.isEmpty) return null;
+                final value = double.tryParse(text);
+                if (value == null) return '請輸入數字';
+                if (value < 1 || value > 70) return '需在 1–70%';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('量測時間'),
+              subtitle: Text(
+                '${_measuredAt.year}/${_measuredAt.month}/${_measuredAt.day} '
+                '${_measuredAt.hour.toString().padLeft(2, '0')}:'
+                '${_measuredAt.minute.toString().padLeft(2, '0')}',
+              ),
+              trailing: const Icon(Icons.schedule),
+              onTap: _pickTime,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('空腹量測'),
+              value: _isFasting,
+              onChanged: (v) => setState(() => _isFasting = v),
+            ),
+            TextFormField(
+              controller: _note,
+              decoration: const InputDecoration(labelText: '備註（選填）'),
+              maxLength: 100,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? '儲存中…' : '儲存'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

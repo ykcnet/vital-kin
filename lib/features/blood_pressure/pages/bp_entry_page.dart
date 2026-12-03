@@ -1,0 +1,341 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../app/theme/app_theme.dart';
+import '../../../domain/entities/bp_reading.dart';
+import '../../../domain/rules/blood_pressure.dart';
+import '../../../domain/rules/bp_assessment.dart';
+import '../../../domain/validators/bp_input_validators.dart';
+import '../../profile/providers/profile_providers.dart';
+import '../providers/bp_providers.dart';
+
+/// 新增血壓（S-02）。目標：熟悉使用者 15 秒內完成（F-01）。
+class BpEntryPage extends ConsumerStatefulWidget {
+  const BpEntryPage({super.key});
+
+  @override
+  ConsumerState<BpEntryPage> createState() => _BpEntryPageState();
+}
+
+class _BpEntryPageState extends ConsumerState<BpEntryPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _sbp = TextEditingController();
+  final _dbp = TextEditingController();
+  final _pulse = TextEditingController();
+  final _note = TextEditingController();
+  final _dbpFocus = FocusNode();
+  final _pulseFocus = FocusNode();
+
+  DateTime _measuredAt = DateTime.now();
+  String _arm = '左';
+  String _posture = '坐';
+  bool _medicationTaken = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _sbp.dispose();
+    _dbp.dispose();
+    _pulse.dispose();
+    _note.dispose();
+    _dbpFocus.dispose();
+    _pulseFocus.dispose();
+    super.dispose();
+  }
+
+  String _message(BpFieldError error) {
+    return switch (error) {
+      BpFieldError.empty => '必填',
+      BpFieldError.notInteger => '請輸入數字',
+      BpFieldError.outOfRange => '超出範圍',
+      BpFieldError.sbpNotGreaterThanDbp => '收縮壓需大於舒張壓',
+    };
+  }
+
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _measuredAt,
+      firstDate: DateTime(now.year - 10),
+      lastDate: now,
+      helpText: '量測日期',
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_measuredAt),
+      helpText: '量測時間',
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      _measuredAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
+  }
+
+  Future<bool> _confirmDuplicate() async {
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null) return true;
+
+    final duplicated = await ref.read(bpReadingRepositoryProvider).hasReadingWithin(
+          profile.id,
+          _measuredAt.toUtc(),
+        );
+    if (!duplicated || !mounted) return true;
+
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('可能重複'),
+        content: const Text('這個時間附近已經有一筆紀錄，仍要儲存嗎？'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('仍要儲存'),
+          ),
+        ],
+      ),
+    );
+    return proceed ?? false;
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null) return;
+
+    setState(() => _saving = true);
+    if (!await _confirmDuplicate()) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+
+    final sbp = int.parse(_sbp.text.trim());
+    final dbp = int.parse(_dbp.text.trim());
+    final pulse = int.tryParse(_pulse.text.trim());
+    final assessment = assessBp(systolic: sbp, diastolic: dbp);
+    final now = DateTime.now();
+    final isBackfilled =
+        _measuredAt.isBefore(now.subtract(const Duration(days: 30)));
+
+    final reading = BpReading(
+      id: const Uuid().v4(),
+      profileId: profile.id,
+      measuredAt: _measuredAt.toUtc(),
+      systolic: sbp,
+      diastolic: dbp,
+      pulse: pulse,
+      arm: _arm,
+      posture: _posture,
+      medicationTaken: _medicationTaken,
+      note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+      isOutlier: assessment.isOutlier,
+      isBackfilled: isBackfilled,
+    );
+
+    try {
+      await ref.read(bpReadingRepositoryProvider).save(reading);
+      ref.invalidate(latestBpProvider);
+      ref.invalidate(bpReadingsProvider(profile.id));
+
+      if (!mounted) return;
+      if (assessment.needsAttention) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('數值明顯偏高'),
+            content: const Text('建議與醫師討論，若伴隨不適請立即就醫。'),
+            actions: <Widget>[
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('知道了'),
+              ),
+            ],
+          ),
+        );
+      }
+      if (mounted) context.pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('儲存失敗：$e')),
+        );
+      }
+    }
+  }
+
+  Widget _numberField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required String? Function(String?) validator,
+    TextInputAction action = TextInputAction.next,
+    FocusNode? focusNode,
+    FocusNode? nextFocus,
+    bool optional = false,
+  }) {
+    return TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      keyboardType: TextInputType.number,
+      textInputAction: action,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        suffixText: optional ? '選填' : null,
+        border: const OutlineInputBorder(),
+      ),
+      validator: validator,
+      onFieldSubmitted: (_) {
+        if (nextFocus != null) {
+          nextFocus.requestFocus();
+        } else if (action == TextInputAction.next) {
+          FocusScope.of(context).nextFocus();
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(currentProfileProvider);
+    final level = _sbp.text.isEmpty || _dbp.text.isEmpty
+        ? null
+        : classifyBp(
+            systolic: int.tryParse(_sbp.text) ?? 0,
+            diastolic: int.tryParse(_dbp.text) ?? 0,
+          );
+
+    return Scaffold(
+      appBar: AppBar(title: Text('新增血壓${profile == null ? '' : ' · ${profile.name}'}')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md + MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          children: <Widget>[
+            _numberField(
+              controller: _sbp,
+              label: '收縮壓',
+              hint: 'mmHg',
+              validator: (v) {
+                final error = BpInputValidators.systolic(v) ??
+                    BpInputValidators.cross(
+                      systolicRaw: v,
+                      diastolicRaw: _dbp.text,
+                    );
+                return error == null ? null : _message(error);
+              },
+              nextFocus: _dbpFocus,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _numberField(
+              controller: _dbp,
+              label: '舒張壓',
+              hint: 'mmHg',
+              focusNode: _dbpFocus,
+              nextFocus: _pulseFocus,
+              validator: (v) {
+                final error = BpInputValidators.diastolic(v);
+                return error == null ? null : _message(error);
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _numberField(
+              controller: _pulse,
+              label: '脈搏',
+              hint: 'bpm',
+              focusNode: _pulseFocus,
+              action: TextInputAction.done,
+              optional: true,
+              validator: (v) {
+                final error = BpInputValidators.pulse(v);
+                return error == null ? null : _message(error);
+              },
+            ),
+            if (level != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${level.label}（參考值，非診斷）',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('量測時間'),
+              subtitle: Text(
+                '${_measuredAt.year}/${_measuredAt.month}/${_measuredAt.day} '
+                '${_measuredAt.hour.toString().padLeft(2, '0')}:'
+                '${_measuredAt.minute.toString().padLeft(2, '0')}',
+              ),
+              trailing: const Icon(Icons.schedule),
+              onTap: _pickTime,
+            ),
+            ExpansionTile(
+              title: const Text('更多（手臂、姿勢、用藥、備註）'),
+              tilePadding: EdgeInsets.zero,
+              children: <Widget>[
+                DropdownButtonFormField<String>(
+                  initialValue: _arm,
+                  decoration: const InputDecoration(labelText: '手臂'),
+                  items: const <DropdownMenuItem<String>>[
+                    DropdownMenuItem<String>(value: '左', child: Text('左手')),
+                    DropdownMenuItem<String>(value: '右', child: Text('右手')),
+                  ],
+                  onChanged: (v) => setState(() => _arm = v ?? '左'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                DropdownButtonFormField<String>(
+                  initialValue: _posture,
+                  decoration: const InputDecoration(labelText: '姿勢'),
+                  items: const <DropdownMenuItem<String>>[
+                    DropdownMenuItem<String>(value: '坐', child: Text('坐')),
+                    DropdownMenuItem<String>(value: '站', child: Text('站')),
+                    DropdownMenuItem<String>(value: '臥', child: Text('臥')),
+                  ],
+                  onChanged: (v) => setState(() => _posture = v ?? '坐'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('已服藥'),
+                  value: _medicationTaken,
+                  onChanged: (v) => setState(() => _medicationTaken = v),
+                ),
+                TextFormField(
+                  controller: _note,
+                  decoration: const InputDecoration(labelText: '備註'),
+                  maxLength: 100,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? '儲存中…' : '儲存'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

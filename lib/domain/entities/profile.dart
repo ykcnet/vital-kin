@@ -1,0 +1,77 @@
+import '../rules/age.dart';
+
+/// 本機使用者資料（純 Dart，不含任何框架依賴）。
+///
+/// 只保留出生年（西元），不存完整生日；年齡由 [ageAt] 換算。
+class Profile {
+  const Profile({
+    required this.id,
+    required this.name,
+    this.birthYear,
+    this.sex = Sex.unspecified,
+    this.heightCm,
+    this.targetWeightKg,
+    this.targetSbp = 130,
+    this.targetDbp = 80,
+    this.elderMode = false,
+  });
+
+  final String id;
+  final String name;
+
+  /// 西元年；null 代表未設定。
+  final int? birthYear;
+
+  final Sex sex;
+  final int? heightCm;
+  final double? targetWeightKg;
+  final int targetSbp;
+  final int targetDbp;
+  final bool elderMode;
+
+  /// 換算年紀；未設定出生年時為 null。
+  int? ageAt(DateTime now) {
+    final year = birthYear;
+    return year == null ? null : ageFromBirthYear(year, now);
+  }
+
+  Profile copyWith({
+    String? name,
+    int? birthYear,
+    Sex? sex,
+    int? heightCm,
+    double? targetWeightKg,
+    int? targetSbp,
+    int? targetDbp,
+    bool? elderMode,
+  }) {
+    return Profile(
+      id: id,
+      name: name ?? this.name,
+      birthYear: birthYear ?? this.birthYear,
+      sex: sex ?? this.sex,
+      heightCm: heightCm ?? this.heightCm,
+      targetWeightKg: targetWeightKg ?? this.targetWeightKg,
+      targetSbp: targetSbp ?? this.targetSbp,
+      targetDbp: targetDbp ?? this.targetDbp,
+      elderMode: elderMode ?? this.elderMode,
+    );
+  }
+}
+
+enum Sex {
+  unspecified('未指定'),
+  female('女'),
+  male('男');
+
+  const Sex(this.label);
+
+  final String label;
+
+  static Sex fromStorage(String value) {
+    return Sex.values.firstWhere(
+      (s) => s.name == value,
+      orElse: () => Sex.unspecified,
+    );
+  }
+}

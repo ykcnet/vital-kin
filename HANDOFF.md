@@ -1,0 +1,122 @@
+# HANDOFF
+
+> 新 session 接手先看「待決」，再看「下一步」。最新狀態放最上面。
+
+## 2026-12-03 — P1-08 趨勢圖完成＋P1 改單人模型
+
+### [已做]
+
+- P1-08 趨勢圖（`fl_chart` 1.3.2）
+  - `domain/rules/trend_series.dart`：7/30/90 天窗、血壓逐筆點位、體重逐筆＋7 日移動平均（純函式）
+  - 分析頁：血壓／體重分頁、SBP/DBP 雙線＋目標虛線、體重曲線＋移動平均
+  - 橫向縮放／拖動（`FlTransformationConfig`）、點擊顯示單筆時間與數值、空狀態引導
+- P1 使用者模型改為**單人**（D14）
+  - 一台裝置只建立、管理自己的資料；移除成員切換器、家庭頁、新增／刪除成員
+  - 「家庭」分頁改為「我的」：`/me` 個人資料摘要＋`/profile` 編輯
+  - `ProfileRepository` 改為 `get()/save()`；`myProfileProvider`＋`currentProfileProvider`
+  - 升級清理：schema v2，v1（含單一成員）的資料一律清除；另有 `enforceSingleProfile()` 防禦多位成員
+  - 出生資料只存年份（D15）：表單可輸入民國或西元出生年，即時換算年齡；schema v3 會把舊生日轉成年份並清空完整日期
+  - 文件同步：`docs/product-plan.md` F-10、S-01、Phase 0/2/3、D10、新增 D14、v1.5
+- P1-09 摘要：分析頁血壓分頁新增平均／最高／最低／達標率（跟著 7/30/90 切換）；體重分頁補平均／最高／最低／筆數
+- 表單頁（血壓、體重、我的資料）底部補系統手勢列安全區，避免儲存按鈕被遮住
+- P1-12 設定頁：個人資料入口、長輩模式開關（改用 `TextScaler` 即時套用字級）、隱私說明、版本與免責聲明
+- P1-10 提醒（最小版）：血壓每日 07:30／21:30，設定頁可各自開關，點通知直達 `/bp/new`；`flutter_local_notifications`＋`timezone`，Android 權限與 receiver 已宣告，P1 僅 Android 排程
+- P1-11 備份：加密 JSON（`.vkbak`），PBKDF2-HMAC-SHA256 12 萬次＋AES-256-GCM；設定頁匯出（系統分享）與還原（密碼、覆蓋確認）；還原後同步通知排程
+- 測試：95 個全綠（含加密 roundtrip、跨資料庫還原、提醒與設定頁）；`flutter analyze` 零問題
+
+### [待決]
+
+- 實機驗收趨勢圖（縮放、tooltip、90 天多筆的流暢度）與「我的」頁
+- 實機驗收出生年輸入（民國/西元）與年齡換算顯示
+- 實機驗收提醒：Android 13+ 通知權限、Xiaomi 背景限制下 07:30／21:30 是否準時
+- 趨勢圖 1000 筆資料的渲染時間尚未實測（F-05 驗收條件）
+- 實機驗收備份匯出／還原（含跨手機、密碼錯誤、還原後通知排程）
+- 舊多成員資料目前直接整庫清除；若之後有真實使用者需改為先匯出再清除
+
+### [下一步]
+
+1. Phase 1 收尾：實機驗收（趨勢、提醒、備份）與 1000 筆效能
+2. 趨勢圖若在 Windows 桌機縮放手感不佳，再調整 `FlTransformationConfig`
+3. 決定是否 `git init`，再進 Phase 2（F-11 長輩模式、F-09 PDF、F-13 OCR）
+
+### [限制]
+
+- Riverpod 3 已移除 `AutoDispose*` 型別與 `valueOrNull`，family provider 型別需靠推斷
+- 手環資料仍無來源（F-03 為 P2）
+- 單人模型下，家人資料檢視需等 F-15 帳號與邀請（Phase 3）
+
+## 2026-12-03 — Phase 1 進行中（P1-01～P1-07 完成）
+
+### [已做]
+
+- P1-01 計算規則：`domain/rules/` 的 BMI、MAP、脈壓、三種血壓標準分級、7 日窗筛选、平均/SD/CV/變化率/達標率、單筆評估 `assessBp`
+- P1-02／03 血壓與體重實體、repository 介面、Drift 實作（軟刪除、UTC、保留 createdAt、60 秒重複偵測）
+- P1-04 血壓輸入頁 `/bp/new`：三欄大字、時間可改、進階欄位收折、重複提示、≥180/120 就醫提醒
+- P1-06 首頁「今天血壓」卡片顯示最新一筆與分級，未量時顯示引導
+- P1-05 體重輸入頁 `/weight/new`（0.1 kg、體脂選填、空腹、備註、>3 kg 確認）與首頁「最新體重」卡片
+- P1-07 紀錄頁：血壓／體重兩個分頁、刪除（軟刪除）、空狀態
+- 67 個測試全綠、`flutter analyze` 零問題、雙平台建置成功
+
+### [待決]
+
+- 實機驗收體重與紀錄頁（記錄體重 → 紀錄分頁 → 刪除）
+- 備份加密方案尚未實作（規劃：AES-GCM + `flutter_secure_storage`）
+
+### [下一步]
+
+1. P1-08 趨勢圖（fl_chart，血壓雙線＋目標線、7/30/90 切換、縮放）
+2. P1-09 摘要（平均／最高／最低／達標率）
+3. P1-12 設定頁、P1-10 提醒（記得補 receiver 宣告）、P1-11 備份
+4. 建議 P1-08 前先加 `fl_chart` 依賴並確認 Windows 端渲染正常
+
+### [限制]
+
+- Riverpod 3 已移除 `AutoDispose*` 型別與 `valueOrNull`，family provider 型別需靠推斷
+- 手環資料仍無來源（F-03 為 P2）
+
+## 2026-12-03 — Phase 0 完成（已驗收）
+
+### [已做]
+
+- 技術選型定案 **Flutter 3.50.1 / Dart 3.14.0**（ADR-0001），Tauri 2 否決
+- Spike 六項驗證完成，報告：`docs/spike-report-2026-12-03.md`
+- F-03 手環匯入由 P1 **降為 P2**（Health Connect 無資料，D13）
+- Phase 0 程式（P0-01～P0-08）全部完成：
+  - 分層骨架 `lib/app` `core` `domain` `data` `features`
+  - 主題含長輩模式字級（`lib/app/theme/app_theme.dart`）
+  - go_router 五分頁 + `routerProvider`（每次啟動新 router，測試可隔離）
+  - Drift schema v1：7 張表、軟刪除、UTC、`(profile_id, day)` unique
+  - Profile 實體／Repository 介面／Drift 實作
+  - 成員表單（驗證抽到 `domain/validators`）與頂部切換器
+- 21 個測試全綠；`flutter analyze` 零問題；Android 與 Windows 均建置成功
+- critic 複查 8 項問題已全部修正（編輯讀錯成員、band_daily 缺 unique、四表缺軟刪除欄位、下拉初始值、儲存無錯誤處理、編輯偷換選取、首頁錯誤偽裝空狀態、刪除文案）
+- 環境：`M:\dev\tools\env.ps1` 已設 Flutter/JDK/Android；VS 已補 NativeDesktop 工作負載與 ATL
+
+### [待決]
+
+- ~~P0-09 實機驗收~~ 已通過：重啟後成員仍在，DB 落地 `app_flutter/vital_kin_dev.sqlite`
+- 是否現在 `git init`（README 寫了 repo 名稱但尚未初始化）
+- Spike 報告 S3：OCR 是否維持 P1，需在 UI 明確定義人工確認步驟
+
+### [下一步]
+
+1. ~~P0-09~~ 已完成 → Phase 0 done
+2. Phase 1 拆解（F-01 血壓、F-02 體重、F-05 趨勢、F-06 計算規則、F-08 提醒、F-12 備份）
+3. 建議先做 F-06 計算規則（純 Dart + 測試），再做輸入與圖表
+
+### [限制]
+
+- 手環資料：Health Connect 收不到（Zepp Life 6.17 未寫入），F-03 需另案評估
+- 實機是 Redmi K60 Ultra / Android 16，`adb shell input` 被拒
+- 專案仍非 git repo
+
+### [環境]
+
+```powershell
+. M:\dev\tools\env.ps1
+cd M:\dev\projects\vital-kin
+flutter test
+flutter analyze
+flutter build apk --debug
+flutter build windows --debug
+```

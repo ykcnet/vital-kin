@@ -1,0 +1,142 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vital_kin/app/app.dart';
+import 'package:vital_kin/core/database/database_provider.dart';
+import 'package:vital_kin/core/notifications/notification_service.dart';
+import 'package:vital_kin/data/local/app_database.dart';
+import 'package:vital_kin/data/repositories/drift_profile_repository.dart';
+import 'package:vital_kin/data/repositories/drift_reminder_repository.dart';
+import 'package:vital_kin/domain/entities/reminder.dart';
+import 'package:vital_kin/features/settings/providers/reminder_providers.dart';
+
+/// P1-12：設定頁入口、長輩模式與免責聲明。
+void main() {
+  Future<void> pumpApp(
+    WidgetTester tester,
+    AppDatabase db, {
+    ReminderScheduler? scheduler,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          reminderSchedulerProvider.overrideWithValue(
+            scheduler ?? _FakeScheduler(),
+          ),
+        ],
+        child: const VitalKinApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> createProfile(WidgetTester tester) async {
+    await tester.tap(find.text('建立我的資料'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, '姓名'), '王大明');
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.text('設定').last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('設定頁顯示個人資料、隱私與版本', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpApp(tester, db);
+    await createProfile(tester);
+    await openSettings(tester);
+
+    expect(find.text('個人資料'), findsOneWidget);
+    expect(find.text('王大明 · 目標 130/80'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('版本'), 200);
+    expect(find.text('隱私'), findsOneWidget);
+    expect(find.text('版本'), findsOneWidget);
+  });
+
+  testWidgets('切換長輩模式會寫回個人資料', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpApp(tester, db);
+    await createProfile(tester);
+    await openSettings(tester);
+
+    await tester.tap(find.text('長輩模式'));
+    await tester.pumpAndSettle();
+
+    final saved = await DriftProfileRepository(db).get();
+    expect(saved?.elderMode, isTrue);
+  });
+
+  testWidgets('免責聲明顯示醫療免責文字', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpApp(tester, db);
+    await createProfile(tester);
+    await openSettings(tester);
+
+    await tester.scrollUntilVisible(find.text('免責聲明'), 200);
+    await tester.tap(find.text('免責聲明'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('不具醫療診斷功能'), findsOneWidget);
+  });
+
+  testWidgets('預設提醒為 07:30／21:30，可個別關閉', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final scheduler = _FakeScheduler();
+    await pumpApp(tester, db, scheduler: scheduler);
+    await createProfile(tester);
+    await openSettings(tester);
+
+    await tester.scrollUntilVisible(find.text('晚上血壓 21:30'), 200);
+    expect(find.text('早上血壓 07:30'), findsOneWidget);
+    expect(find.text('晚上血壓 21:30'), findsOneWidget);
+
+    await tester.tap(find.text('晚上血壓 21:30'));
+    await tester.pumpAndSettle();
+
+    final profile = await DriftProfileRepository(db).get();
+    final reminders =
+        await DriftReminderRepository(db).listForProfile(profile!.id);
+    expect(
+      reminders.firstWhere((r) => r.type == ReminderType.bpEvening).enabled,
+      isFalse,
+    );
+    expect(scheduler.synced, isNotEmpty);
+  });
+  testWidgets('匯出備份前要求設定密碼', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpApp(tester, db);
+    await createProfile(tester);
+    await openSettings(tester);
+
+    await tester.scrollUntilVisible(find.text('還原備份'), 250);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('匯出備份'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('設定備份密碼'), findsOneWidget);
+    expect(find.text('密碼（至少 8 碼）'), findsOneWidget);
+  });
+}
+
+class _FakeScheduler implements ReminderScheduler {
+  bool allowed = true;
+  List<Reminder> synced = <Reminder>[];
+
+  @override
+  Future<bool> requestPermission() async => allowed;
+
+  @override
+  Future<void> sync(List<Reminder> reminders) async {
+    synced = reminders;
+  }
+}

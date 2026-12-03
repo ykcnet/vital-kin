@@ -1,0 +1,47 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Windows
+windows/flutter/ephemeral/
+*.exe
+*.pdb
+*.ilk
+
+# 測試與覆蓋率
+coverage/
+test/.test_coverage.dart
+
+# 環境與密鑰（絕不提交）
+.env
+.env.*
+!.env.example
+supabase/.temp/
+*.secret
+
+# 資料庫（本機開發）
+*.db
+*.sqlite
+*.sqlite3
+
+# 作業系統
+.DS_Store
+Thumbs.db
+desktop.ini
