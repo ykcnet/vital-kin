@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entities/bp_reading.dart';
 import '../../domain/repositories/bp_reading_repository.dart';
 import '../local/app_database.dart';
+import '../sync/outbox.dart';
 
 class DriftBpReadingRepository implements BpReadingRepository {
   DriftBpReadingRepository(this._db);
@@ -48,34 +49,50 @@ class DriftBpReadingRepository implements BpReadingRepository {
           ..where((t) => t.id.equals(reading.id)))
         .getSingleOrNull();
 
-    await _db.into(_db.bpReadings).insertOnConflictUpdate(
-          BpReadingsCompanion(
-            id: Value(reading.id),
-            profileId: Value(reading.profileId),
-            measuredAt: Value(reading.measuredAt.toUtc()),
-            systolic: Value(reading.systolic),
-            diastolic: Value(reading.diastolic),
-            pulse: Value(reading.pulse),
-            arm: Value(reading.arm),
-            posture: Value(reading.posture),
-            medicationTaken: Value(reading.medicationTaken),
-            note: Value(reading.note),
-            source: Value(reading.source.name),
-            isOutlier: Value(reading.isOutlier),
-            isBackfilled: Value(reading.isBackfilled),
-            enteredByAccountId: Value(reading.enteredByAccountId),
-            createdAt: Value(exists?.createdAt ?? now),
-            updatedAt: Value(now),
-          ),
-        );
+    await _db.transaction(() async {
+      await _db.into(_db.bpReadings).insertOnConflictUpdate(
+            BpReadingsCompanion(
+              id: Value(reading.id),
+              profileId: Value(reading.profileId),
+              measuredAt: Value(reading.measuredAt.toUtc()),
+              systolic: Value(reading.systolic),
+              diastolic: Value(reading.diastolic),
+              pulse: Value(reading.pulse),
+              arm: Value(reading.arm),
+              posture: Value(reading.posture),
+              medicationTaken: Value(reading.medicationTaken),
+              note: Value(reading.note),
+              source: Value(reading.source.name),
+              isOutlier: Value(reading.isOutlier),
+              isBackfilled: Value(reading.isBackfilled),
+              enteredByAccountId: Value(reading.enteredByAccountId),
+              createdAt: Value(exists?.createdAt ?? now),
+              updatedAt: Value(now),
+            ),
+          );
+      await enqueueSyncChange(
+        _db,
+        entityType: 'bp_reading',
+        entityId: reading.id,
+        operation: 'upsert',
+      );
+    });
   }
 
   @override
   Future<void> delete(String id) async {
     final now = DateTime.now().toUtc();
-    await (_db.update(_db.bpReadings)..where((t) => t.id.equals(id))).write(
-      BpReadingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
-    );
+    await _db.transaction(() async {
+      await (_db.update(_db.bpReadings)..where((t) => t.id.equals(id))).write(
+        BpReadingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await enqueueSyncChange(
+        _db,
+        entityType: 'bp_reading',
+        entityId: id,
+        operation: 'delete',
+      );
+    });
   }
 
   @override

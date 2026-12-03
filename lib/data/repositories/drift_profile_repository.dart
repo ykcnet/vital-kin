@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../local/app_database.dart';
+import '../sync/outbox.dart';
 
 class DriftProfileRepository implements ProfileRepository {
   DriftProfileRepository(this._db);
@@ -28,21 +29,29 @@ class DriftProfileRepository implements ProfileRepository {
           ..where((t) => t.id.equals(profile.id)))
         .getSingleOrNull();
 
-    await _db.into(_db.profiles).insertOnConflictUpdate(
-          ProfilesCompanion(
-            id: Value(profile.id),
-            name: Value(profile.name),
-            birthYear: Value(profile.birthYear),
-            sex: Value(profile.sex.name),
-            heightCm: Value(profile.heightCm),
-            targetWeightKg: Value(profile.targetWeightKg),
-            targetSbp: Value(profile.targetSbp),
-            targetDbp: Value(profile.targetDbp),
-            elderMode: Value(profile.elderMode),
-            createdAt: Value(exists?.createdAt ?? now),
-            updatedAt: Value(now),
-          ),
-        );
+    await _db.transaction(() async {
+      await _db.into(_db.profiles).insertOnConflictUpdate(
+            ProfilesCompanion(
+              id: Value(profile.id),
+              name: Value(profile.name),
+              birthYear: Value(profile.birthYear),
+              sex: Value(profile.sex.name),
+              heightCm: Value(profile.heightCm),
+              targetWeightKg: Value(profile.targetWeightKg),
+              targetSbp: Value(profile.targetSbp),
+              targetDbp: Value(profile.targetDbp),
+              elderMode: Value(profile.elderMode),
+              createdAt: Value(exists?.createdAt ?? now),
+              updatedAt: Value(now),
+            ),
+          );
+      await enqueueSyncChange(
+        _db,
+        entityType: 'profile',
+        entityId: profile.id,
+        operation: 'upsert',
+      );
+    });
   }
 
   Profile _toEntity(ProfileRow row) => Profile(

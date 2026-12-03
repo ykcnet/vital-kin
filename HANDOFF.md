@@ -27,7 +27,8 @@
 - F-13 OCR：血壓輸入頁可拍照／相簿選圖，ML Kit 辨識後解析數字並填入欄位（需人工確認，不會自動儲存）；僅 Android 顯示，Windows 維持手動輸入
 - F-12 收尾：CSV 匯出（UTF-8 BOM、血壓＋體重、Excel 可讀）與「刪除全部資料」（確認後清空個人資料／紀錄／提醒、清除通知並回到建立畫面）
 - F-12 資料庫加密：`sqlite3mc` hook（SQLite3MultipleCiphers）、金鑰放 `flutter_secure_storage`；既有明文 DB 首次啟動自動 `VACUUM INTO`＋`rekey`；實機確認檔頭已非明文、舊資料保留
-- 測試：113 個全綠（含加密遷移）；`flutter analyze` 零問題
+- F-15 同步骨架：schema v4 新增 `sync_outbox`，profile／血壓／體重／提醒寫入與刪除都會排隊；`SyncService.pushPending()` 推送後標記已同步；`supabase/migrations/0001_init.sql` 建表＋RLS（owner_id = auth.uid()）
+- 測試：115 個全綠（含 Outbox 與推送）；`flutter analyze` 零問題
 - `git init` 完成，首個 commit `bfc7381`（Phase 1 MVP），工作區乾淨
 
 ### [待決]
@@ -42,6 +43,7 @@
 - 實機驗收 OCR：光線、螢幕反光、數字誤判與重拍流程
 - 實機驗收 CSV（Excel 開啟中文）與刪除全部資料
 - 金鑰存在系統安全儲存：重裝／清除安全儲存會失去金鑰，舊 DB 無法解密；需提醒使用者先做加密備份
+- F-15 尚未接遠端：缺 Supabase 專案 URL／anon key、OTP 設定；pull、衝突處理、登入 UI 都未做
 - `assets/fonts/NotoSansTC-Regular.ttf` 約 5.7 MB，APK 會變大；若需縮小再做 Big5 常用字子集
 - 舊多成員資料目前直接整庫清除；若之後有真實使用者需改為先匯出再清除
 
@@ -49,7 +51,7 @@
 
 1. Phase 1 收尾：實機驗收（趨勢、提醒、備份）與 1000 筆效能
 2. 趨勢圖若在 Windows 桌機縮放手感不佳，再調整 `FlTransformationConfig`
-3. F-12 已完成（加密、備份、CSV、刪除）；下一步可進 Phase 3 F-15 帳號與同步
+3. F-12 已完成；F-15 同步骨架完成，下一步接 Supabase Auth（OTP）與遠端 push／pull
 
 ### [限制]
 

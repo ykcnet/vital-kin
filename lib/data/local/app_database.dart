@@ -9,6 +9,7 @@ import 'tables/medications.dart';
 import 'tables/profiles.dart';
 import 'tables/reminders.dart';
 import 'tables/reports.dart';
+import 'tables/sync_outbox.dart';
 import 'tables/weight_readings.dart';
 
 part 'app_database.g.dart';
@@ -26,6 +27,7 @@ part 'app_database.g.dart';
     Medications,
     Reminders,
     Reports,
+    SyncOutbox,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -53,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   static String _escapeKey(String key) => key.replaceAll("'", "''");
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -71,6 +73,8 @@ class AppDatabase extends _$AppDatabase {
             );
             await customStatement('UPDATE profiles SET birth_date = NULL');
           }
+          // v4 起加入同步 Outbox。
+          if (from < 4) await m.createTable(syncOutbox);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -85,6 +89,7 @@ class AppDatabase extends _$AppDatabase {
     'medications',
     'reminders',
     'reports',
+    'sync_outbox',
   ];
 
   Future<void> _clearAllData() async {

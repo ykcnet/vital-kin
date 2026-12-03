@@ -12,6 +12,7 @@ class DataMaintenance {
       await _db.delete(_db.weightReadings).go();
       await _db.delete(_db.reminders).go();
       await _db.delete(_db.profiles).go();
+      await _db.delete(_db.syncOutbox).go();
     });
   }
 }

@@ -4,6 +4,7 @@ import '../../domain/entities/bp_reading.dart';
 import '../../domain/entities/weight_reading.dart';
 import '../../domain/repositories/weight_reading_repository.dart';
 import '../local/app_database.dart';
+import '../sync/outbox.dart';
 
 class DriftWeightReadingRepository implements WeightReadingRepository {
   DriftWeightReadingRepository(this._db);
@@ -49,29 +50,46 @@ class DriftWeightReadingRepository implements WeightReadingRepository {
           ..where((t) => t.id.equals(reading.id)))
         .getSingleOrNull();
 
-    await _db.into(_db.weightReadings).insertOnConflictUpdate(
-          WeightReadingsCompanion(
-            id: Value(reading.id),
-            profileId: Value(reading.profileId),
-            measuredAt: Value(reading.measuredAt.toUtc()),
-            weightKg: Value(reading.weightKg),
-            bodyFatPct: Value(reading.bodyFatPct),
-            isFasting: Value(reading.isFasting),
-            note: Value(reading.note),
-            source: Value(reading.source.name),
-            enteredByAccountId: Value(reading.enteredByAccountId),
-            createdAt: Value(exists?.createdAt ?? now),
-            updatedAt: Value(now),
-          ),
-        );
+    await _db.transaction(() async {
+      await _db.into(_db.weightReadings).insertOnConflictUpdate(
+            WeightReadingsCompanion(
+              id: Value(reading.id),
+              profileId: Value(reading.profileId),
+              measuredAt: Value(reading.measuredAt.toUtc()),
+              weightKg: Value(reading.weightKg),
+              bodyFatPct: Value(reading.bodyFatPct),
+              isFasting: Value(reading.isFasting),
+              note: Value(reading.note),
+              source: Value(reading.source.name),
+              enteredByAccountId: Value(reading.enteredByAccountId),
+              createdAt: Value(exists?.createdAt ?? now),
+              updatedAt: Value(now),
+            ),
+          );
+      await enqueueSyncChange(
+        _db,
+        entityType: 'weight_reading',
+        entityId: reading.id,
+        operation: 'upsert',
+      );
+    });
   }
 
   @override
   Future<void> delete(String id) async {
     final now = DateTime.now().toUtc();
-    await (_db.update(_db.weightReadings)..where((t) => t.id.equals(id))).write(
-      WeightReadingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
-    );
+    await _db.transaction(() async {
+      await (_db.update(_db.weightReadings)..where((t) => t.id.equals(id)))
+          .write(
+        WeightReadingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await enqueueSyncChange(
+        _db,
+        entityType: 'weight_reading',
+        entityId: id,
+        operation: 'delete',
+      );
+    });
   }
 
   WeightReading _toEntity(WeightReadingRow row) => WeightReading(

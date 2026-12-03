@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entities/reminder.dart';
 import '../../domain/repositories/reminder_repository.dart';
 import '../local/app_database.dart';
+import '../sync/outbox.dart';
 
 class DriftReminderRepository implements ReminderRepository {
   DriftReminderRepository(this._db);
@@ -35,6 +36,12 @@ class DriftReminderRepository implements ReminderRepository {
               deletedAt: const Value(null),
             ),
           );
+      await enqueueSyncChange(
+        _db,
+        entityType: 'reminder',
+        entityId: '${profileId}_${type.storageValue}',
+        operation: 'upsert',
+      );
     }
   }
 
@@ -83,6 +90,13 @@ class DriftReminderRepository implements ReminderRepository {
     if (updated == 0) {
       await ensureDefaults(profileId);
       await setEnabled(profileId, type, enabled);
+      return;
     }
+    await enqueueSyncChange(
+      _db,
+      entityType: 'reminder',
+      entityId: '${profileId}_${type.storageValue}',
+      operation: 'upsert',
+    );
   }
 }
