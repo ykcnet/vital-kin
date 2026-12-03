@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
+import '../../domain/rules/blood_pressure.dart';
 import '../local/app_database.dart';
 import '../sync/outbox.dart';
 
@@ -43,6 +44,7 @@ class DriftProfileRepository implements ProfileRepository {
               elderMode: Value(profile.elderMode),
               quietStart: Value(profile.quietStart),
               quietEnd: Value(profile.quietEnd),
+              bpStandard: Value(profile.bpStandard.name),
               createdAt: Value(exists?.createdAt ?? now),
               updatedAt: Value(now),
             ),
@@ -68,5 +70,9 @@ class DriftProfileRepository implements ProfileRepository {
         elderMode: row.elderMode,
         quietStart: row.quietStart,
         quietEnd: row.quietEnd,
+        bpStandard: BpStandard.values.firstWhere(
+          (standard) => standard.name == row.bpStandard,
+          orElse: () => BpStandard.taiwanHome,
+        ),
       );
 }

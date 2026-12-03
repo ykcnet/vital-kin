@@ -14,6 +14,7 @@ create table if not exists public.profiles (
   elder_mode boolean not null default false,
   quiet_start text,
   quiet_end text,
+  bp_standard text not null default 'taiwanHome',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz

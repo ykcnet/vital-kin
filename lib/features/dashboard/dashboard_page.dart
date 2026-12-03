@@ -60,6 +60,9 @@ class _BpCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncLatest = ref.watch(latestBpProvider);
+    final standard =
+        ref.watch(currentProfileProvider)?.bpStandard ??
+            BpStandard.taiwanHome;
 
     return Card(
       child: Padding(
@@ -74,7 +77,7 @@ class _BpCard extends ConsumerWidget {
               error: (e, _) => Text('讀取失敗：$e'),
               data: (reading) => reading == null
                   ? const Text('今天還沒量')
-                  : _ReadingSummary(reading: reading),
+                  : _ReadingSummary(reading: reading, standard: standard),
             ),
             const SizedBox(height: AppSpacing.md),
             FilledButton.icon(
@@ -89,9 +92,10 @@ class _BpCard extends ConsumerWidget {
   }
 }
 
-class _ReadingSummary extends StatelessWidget {  const _ReadingSummary({required this.reading});
+class _ReadingSummary extends StatelessWidget {  const _ReadingSummary({required this.reading, required this.standard});
 
   final BpReading reading;
+  final BpStandard standard;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +103,7 @@ class _ReadingSummary extends StatelessWidget {  const _ReadingSummary({required
     final level = classifyBp(
       systolic: reading.systolic,
       diastolic: reading.diastolic,
+      standard: standard,
     );
 
     return Column(

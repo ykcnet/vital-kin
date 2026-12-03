@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../domain/entities/profile.dart';
 import '../../../domain/rules/age.dart';
+import '../../../domain/rules/blood_pressure.dart';
 import '../../../domain/validators/profile_input_validators.dart';
 import '../providers/profile_providers.dart';
 
@@ -27,6 +28,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
 
   Sex _sex = Sex.unspecified;
   bool _elderMode = false;
+  BpStandard _standard = BpStandard.taiwanHome;
   bool _initialized = false;
   bool _saving = false;
 
@@ -59,6 +61,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
     _targetDbp.text = profile.targetDbp.toString();
     _sex = profile.sex;
     _elderMode = profile.elderMode;
+    _standard = profile.bpStandard;
   }
 
   Future<void> _save() async {
@@ -76,6 +79,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
       targetSbp: int.parse(_targetSbp.text.trim()),
       targetDbp: int.parse(_targetDbp.text.trim()),
       elderMode: _elderMode,
+      bpStandard: _standard,
     );
 
     try {
@@ -214,6 +218,21 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
+            DropdownButtonFormField<BpStandard>(
+              initialValue: _standard,
+              decoration: const InputDecoration(labelText: '血壓分級標準'),
+              items: <DropdownMenuItem<BpStandard>>[
+                for (final standard in BpStandard.values)
+                  DropdownMenuItem<BpStandard>(
+                    value: standard,
+                    child: Text(standard.label),
+                  ),
+              ],
+              onChanged: (value) => setState(
+                () => _standard = value ?? BpStandard.taiwanHome,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('長輩模式'),
@@ -222,11 +241,16 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
               onChanged: (v) => setState(() => _elderMode = v),
             ),
             const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? '儲存中…' : '儲存'),
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? '儲存中…' : '儲存'),
+          ),
         ),
       ),
     );

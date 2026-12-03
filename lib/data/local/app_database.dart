@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   static String _escapeKey(String key) => key.replaceAll("'", "''");
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +84,8 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(profiles, profiles.quietStart);
             await m.addColumn(profiles, profiles.quietEnd);
           }
+          // v7 起可選血壓標準。
+          if (from < 7) await m.addColumn(profiles, profiles.bpStandard);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

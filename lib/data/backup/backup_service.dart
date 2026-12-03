@@ -13,6 +13,7 @@ import '../../domain/repositories/bp_reading_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/reminder_repository.dart';
 import '../../domain/repositories/weight_reading_repository.dart';
+import '../../domain/rules/blood_pressure.dart';
 import '../local/app_database.dart';
 
 const String _format = 'vital_kin_backup';
@@ -144,6 +145,7 @@ class BackupService {
         'elderMode': p.elderMode,
         'quietStart': p.quietStart,
         'quietEnd': p.quietEnd,
+        'bpStandard': p.bpStandard.name,
       };
 
   Map<String, Object?> _bpToJson(BpReading r) => <String, Object?>{
@@ -185,6 +187,10 @@ class BackupService {
         elderMode: j['elderMode'] as bool? ?? false,
         quietStart: j['quietStart'] as String?,
         quietEnd: j['quietEnd'] as String?,
+        bpStandard: BpStandard.values.firstWhere(
+          (standard) => standard.name == (j['bpStandard'] as String?),
+          orElse: () => BpStandard.taiwanHome,
+        ),
       );
 
   BpReading _bpFromJson(Map<String, dynamic> j) => BpReading(

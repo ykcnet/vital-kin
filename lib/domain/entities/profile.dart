@@ -1,4 +1,5 @@
 import '../rules/age.dart';
+import '../rules/blood_pressure.dart';
 
 /// 本機使用者資料（純 Dart，不含任何框架依賴）。
 ///
@@ -16,6 +17,7 @@ class Profile {
     this.elderMode = false,
     this.quietStart,
     this.quietEnd,
+    this.bpStandard = BpStandard.taiwanHome,
   });
 
   final String id;
@@ -35,6 +37,9 @@ class Profile {
   final String? quietStart;
   final String? quietEnd;
 
+  /// 血壓分級標準（D7，預設台灣居家）。
+  final BpStandard bpStandard;
+
   /// 只清掉安靜時段，其他欄位保留。
   Profile clearQuietHours() {
     return Profile(
@@ -47,6 +52,7 @@ class Profile {
       targetSbp: targetSbp,
       targetDbp: targetDbp,
       elderMode: elderMode,
+      bpStandard: bpStandard,
     );
   }
 
@@ -67,6 +73,7 @@ class Profile {
     bool? elderMode,
     String? quietStart,
     String? quietEnd,
+    BpStandard? bpStandard,
   }) {
     return Profile(
       id: id,
@@ -80,6 +87,7 @@ class Profile {
       elderMode: elderMode ?? this.elderMode,
       quietStart: quietStart ?? this.quietStart,
       quietEnd: quietEnd ?? this.quietEnd,
+      bpStandard: bpStandard ?? this.bpStandard,
     );
   }
 }

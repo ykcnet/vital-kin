@@ -37,7 +37,7 @@ class RecordsPage extends ConsumerWidget {
         ),
         body: TabBarView(
           children: <Widget>[
-            _BpList(profileId: profile.id),
+            _BpList(profileId: profile.id, standard: profile.bpStandard),
             _WeightList(profileId: profile.id),
           ],
         ),
@@ -47,9 +47,10 @@ class RecordsPage extends ConsumerWidget {
 }
 
 class _BpList extends ConsumerWidget {
-  const _BpList({required this.profileId});
+  const _BpList({required this.profileId, required this.standard});
 
   final String profileId;
+  final BpStandard standard;
 
   Future<void> _delete(BuildContext context, WidgetRef ref, BpReading r) async {
     final confirmed = await showDialog<bool>(
@@ -97,6 +98,7 @@ class _BpList extends ConsumerWidget {
             final level = classifyBp(
               systolic: r.systolic,
               diastolic: r.diastolic,
+              standard: standard,
             );
             return Card(
               child: ListTile(

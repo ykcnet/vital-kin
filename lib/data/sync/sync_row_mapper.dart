@@ -39,6 +39,7 @@ abstract final class SyncRowMapper {
       'elderMode': 'elder_mode',
       'quietStart': 'quiet_start',
       'quietEnd': 'quiet_end',
+      'bpStandard': 'bp_standard',
       'createdAt': 'created_at',
       'updatedAt': 'updated_at',
       'deletedAt': 'deleted_at',

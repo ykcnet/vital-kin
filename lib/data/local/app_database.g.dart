@@ -157,6 +157,18 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _bpStandardMeta = const VerificationMeta(
+    'bpStandard',
+  );
+  @override
+  late final GeneratedColumn<String> bpStandard = GeneratedColumn<String>(
+    'bp_standard',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('taiwanHome'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -205,6 +217,7 @@ class $ProfilesTable extends Profiles
     elderMode,
     quietStart,
     quietEnd,
+    bpStandard,
     createdAt,
     updatedAt,
     deletedAt,
@@ -303,6 +316,12 @@ class $ProfilesTable extends Profiles
         quietEnd.isAcceptableOrUnknown(data['quiet_end']!, _quietEndMeta),
       );
     }
+    if (data.containsKey('bp_standard')) {
+      context.handle(
+        _bpStandardMeta,
+        bpStandard.isAcceptableOrUnknown(data['bp_standard']!, _bpStandardMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -386,6 +405,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.string,
         data['${effectivePrefix}quiet_end'],
       ),
+      bpStandard: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bp_standard'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -425,6 +448,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   /// 安靜時段（`HH:mm`），兩者皆有值才生效。
   final String? quietStart;
   final String? quietEnd;
+
+  /// 血壓分級標準（BpStandard.name）。
+  final String bpStandard;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -442,6 +468,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     required this.elderMode,
     this.quietStart,
     this.quietEnd,
+    required this.bpStandard,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -476,6 +503,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     if (!nullToAbsent || quietEnd != null) {
       map['quiet_end'] = Variable<String>(quietEnd);
     }
+    map['bp_standard'] = Variable<String>(bpStandard);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -513,6 +541,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       quietEnd: quietEnd == null && nullToAbsent
           ? const Value.absent()
           : Value(quietEnd),
+      bpStandard: Value(bpStandard),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -540,6 +569,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       elderMode: serializer.fromJson<bool>(json['elderMode']),
       quietStart: serializer.fromJson<String?>(json['quietStart']),
       quietEnd: serializer.fromJson<String?>(json['quietEnd']),
+      bpStandard: serializer.fromJson<String>(json['bpStandard']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -562,6 +592,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       'elderMode': serializer.toJson<bool>(elderMode),
       'quietStart': serializer.toJson<String?>(quietStart),
       'quietEnd': serializer.toJson<String?>(quietEnd),
+      'bpStandard': serializer.toJson<String>(bpStandard),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -582,6 +613,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     bool? elderMode,
     Value<String?> quietStart = const Value.absent(),
     Value<String?> quietEnd = const Value.absent(),
+    String? bpStandard,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -601,6 +633,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     elderMode: elderMode ?? this.elderMode,
     quietStart: quietStart.present ? quietStart.value : this.quietStart,
     quietEnd: quietEnd.present ? quietEnd.value : this.quietEnd,
+    bpStandard: bpStandard ?? this.bpStandard,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -624,6 +657,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           ? data.quietStart.value
           : this.quietStart,
       quietEnd: data.quietEnd.present ? data.quietEnd.value : this.quietEnd,
+      bpStandard: data.bpStandard.present
+          ? data.bpStandard.value
+          : this.bpStandard,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -646,6 +682,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           ..write('elderMode: $elderMode, ')
           ..write('quietStart: $quietStart, ')
           ..write('quietEnd: $quietEnd, ')
+          ..write('bpStandard: $bpStandard, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -668,6 +705,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     elderMode,
     quietStart,
     quietEnd,
+    bpStandard,
     createdAt,
     updatedAt,
     deletedAt,
@@ -689,6 +727,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           other.elderMode == this.elderMode &&
           other.quietStart == this.quietStart &&
           other.quietEnd == this.quietEnd &&
+          other.bpStandard == this.bpStandard &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -708,6 +747,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   final Value<bool> elderMode;
   final Value<String?> quietStart;
   final Value<String?> quietEnd;
+  final Value<String> bpStandard;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -726,6 +766,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.elderMode = const Value.absent(),
     this.quietStart = const Value.absent(),
     this.quietEnd = const Value.absent(),
+    this.bpStandard = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -745,6 +786,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.elderMode = const Value.absent(),
     this.quietStart = const Value.absent(),
     this.quietEnd = const Value.absent(),
+    this.bpStandard = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -767,6 +809,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Expression<bool>? elderMode,
     Expression<String>? quietStart,
     Expression<String>? quietEnd,
+    Expression<String>? bpStandard,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -786,6 +829,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       if (elderMode != null) 'elder_mode': elderMode,
       if (quietStart != null) 'quiet_start': quietStart,
       if (quietEnd != null) 'quiet_end': quietEnd,
+      if (bpStandard != null) 'bp_standard': bpStandard,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -807,6 +851,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Value<bool>? elderMode,
     Value<String?>? quietStart,
     Value<String?>? quietEnd,
+    Value<String>? bpStandard,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -826,6 +871,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       elderMode: elderMode ?? this.elderMode,
       quietStart: quietStart ?? this.quietStart,
       quietEnd: quietEnd ?? this.quietEnd,
+      bpStandard: bpStandard ?? this.bpStandard,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -875,6 +921,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     if (quietEnd.present) {
       map['quiet_end'] = Variable<String>(quietEnd.value);
     }
+    if (bpStandard.present) {
+      map['bp_standard'] = Variable<String>(bpStandard.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -906,6 +955,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
           ..write('elderMode: $elderMode, ')
           ..write('quietStart: $quietStart, ')
           ..write('quietEnd: $quietEnd, ')
+          ..write('bpStandard: $bpStandard, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -6123,6 +6173,7 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   Value<bool> elderMode,
   Value<String?> quietStart,
   Value<String?> quietEnd,
+  Value<String> bpStandard,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -6142,6 +6193,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<bool> elderMode,
   Value<String?> quietStart,
   Value<String?> quietEnd,
+  Value<String> bpStandard,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -6333,6 +6385,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<String> get quietEnd => $composableBuilder(
     column: $table.quietEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bpStandard => $composableBuilder(
+    column: $table.bpStandard,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6576,6 +6633,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get bpStandard => $composableBuilder(
+    column: $table.bpStandard,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6643,6 +6705,11 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get quietEnd =>
       $composableBuilder(column: $table.quietEnd, builder: (column) => column);
+
+  GeneratedColumn<String> get bpStandard => $composableBuilder(
+    column: $table.bpStandard,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6852,6 +6919,7 @@ class $$ProfilesTableTableManager
                 Value<bool> elderMode = const Value.absent(),
                 Value<String?> quietStart = const Value.absent(),
                 Value<String?> quietEnd = const Value.absent(),
+                Value<String> bpStandard = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6870,6 +6938,7 @@ class $$ProfilesTableTableManager
                 elderMode: elderMode,
                 quietStart: quietStart,
                 quietEnd: quietEnd,
+                bpStandard: bpStandard,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6890,6 +6959,7 @@ class $$ProfilesTableTableManager
                 Value<bool> elderMode = const Value.absent(),
                 Value<String?> quietStart = const Value.absent(),
                 Value<String?> quietEnd = const Value.absent(),
+                Value<String> bpStandard = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6908,6 +6978,7 @@ class $$ProfilesTableTableManager
                 elderMode: elderMode,
                 quietStart: quietStart,
                 quietEnd: quietEnd,
+                bpStandard: bpStandard,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

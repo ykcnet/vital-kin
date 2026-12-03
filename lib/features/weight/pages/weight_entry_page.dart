@@ -207,9 +207,14 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
         SnackBar(content: Text('已填入 ${weight.toStringAsFixed(1)} kg，請確認後儲存')),
       );
     } catch (e) {
+      debugPrint('Weight OCR failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('辨識失敗：$e')),
+          SnackBar(
+            content: Text(
+              e is OcrException ? e.message : '辨識失敗，請重拍或改用手動輸入',
+            ),
+          ),
         );
       }
     } finally {

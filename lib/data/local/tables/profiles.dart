@@ -27,6 +27,10 @@ class Profiles extends Table {
   TextColumn get quietStart => text().nullable()();
   TextColumn get quietEnd => text().nullable()();
 
+  /// 血壓分級標準（BpStandard.name）。
+  TextColumn get bpStandard =>
+      text().withDefault(const Constant('taiwanHome'))();
+
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();

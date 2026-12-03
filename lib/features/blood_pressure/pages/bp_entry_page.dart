@@ -216,9 +216,14 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
         ),
       );
     } catch (e) {
+      debugPrint('BP OCR failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('辨識失敗：$e')),
+          SnackBar(
+            content: Text(
+              e is OcrException ? e.message : '辨識失敗，請重拍或改用手動輸入',
+            ),
+          ),
         );
       }
     } finally {
@@ -480,6 +485,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
         : classifyBp(
             systolic: int.tryParse(_sbp.text) ?? 0,
             diastolic: int.tryParse(_dbp.text) ?? 0,
+            standard: profile?.bpStandard ?? BpStandard.taiwanHome,
           );
 
     return Scaffold(
