@@ -22,6 +22,8 @@ void main() {
     await tester.tap(find.text('建立我的資料'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '姓名'), name);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
   }
@@ -40,6 +42,8 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '128');
     await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '82');
     await tester.enterText(find.widgetWithText(TextFormField, '脈搏'), '74');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
 
@@ -57,6 +61,8 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '80');
     await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '120');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
 
@@ -75,6 +81,8 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '185');
     await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '125');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
 
@@ -99,7 +107,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '128');
       await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '82');
-      await tester.tap(find.text('儲存'));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('儲存'));
       await tester.pumpAndSettle();
     }
 
@@ -113,3 +123,8 @@ void main() {
     expect(await db.select(db.bpReadings).get(), hasLength(2));
   });
 }
+
+
+
+
+

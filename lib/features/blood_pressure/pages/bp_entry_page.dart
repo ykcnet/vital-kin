@@ -1,16 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/ocr/ocr_service.dart';
 import '../../../domain/entities/bp_reading.dart';
 import '../../../domain/rules/blood_pressure.dart';
 import '../../../domain/rules/bp_assessment.dart';
+import '../../../domain/rules/bp_ocr.dart';
 import '../../../domain/validators/bp_input_validators.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../../settings/providers/reminder_providers.dart';
@@ -38,6 +42,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
   String _posture = '坐';
   bool _medicationTaken = false;
   bool _saving = false;
+  bool _ocrBusy = false;
 
   @override
   void dispose() {
@@ -84,6 +89,82 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
         time.minute,
       );
     });
+  }
+
+  Future<void> _pickAndRecognize() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('拍照'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('從相簿選擇'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    setState(() => _ocrBusy = true);
+    try {
+      final image = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (image == null) return;
+
+      final text = await OcrService().recognize(image.path);
+      final result = parseBpFromText(text);
+      if (!mounted) return;
+
+      if (result == null) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('辨識不到血壓數字'),
+            content: const Text('請重拍，讓螢幕數字清楚入鏡，或直接手動輸入。'),
+            actions: <Widget>[
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('知道了'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        _sbp.text = result.systolic.toString();
+        _dbp.text = result.diastolic.toString();
+        if (result.pulse != null) _pulse.text = result.pulse.toString();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '已填入 ${result.systolic}/${result.diastolic}，請確認後儲存',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('辨識失敗：$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _ocrBusy = false);
+    }
   }
 
   Future<bool> _confirmDuplicate() async {
@@ -301,6 +382,8 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
   Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider);
     final elder = profile?.elderMode ?? false;
+    final canUseOcr =
+        !elder && defaultTargetPlatform == TargetPlatform.android;
     final level = _sbp.text.isEmpty || _dbp.text.isEmpty
         ? null
         : classifyBp(
@@ -320,6 +403,20 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
             AppSpacing.md + MediaQuery.viewPaddingOf(context).bottom,
           ),
           children: <Widget>[
+            if (canUseOcr) ...<Widget>[
+              OutlinedButton.icon(
+                onPressed: _ocrBusy ? null : _pickAndRecognize,
+                icon: _ocrBusy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.document_scanner_outlined),
+                label: Text(_ocrBusy ? '辨識中…' : '拍照辨識血壓計'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             _numberField(
               controller: _sbp,
               label: '收縮壓',

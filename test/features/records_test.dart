@@ -22,6 +22,8 @@ void main() {
     await tester.tap(find.text('建立我的資料'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '姓名'), '王大明');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
   }
@@ -37,6 +39,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '128');
     await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '82');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
 
@@ -44,6 +48,8 @@ void main() {
     await tester.tap(find.text('記錄體重'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '體重'), '68.4');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
 
@@ -68,3 +74,8 @@ void main() {
     expect(find.text('68.4 kg'), findsOneWidget);
   });
 }
+
+
+
+
+

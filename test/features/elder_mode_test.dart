@@ -24,6 +24,8 @@ void main() {
     await tester.tap(find.text('建立我的資料'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '姓名'), '王大明');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
   }
@@ -61,6 +63,8 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '132');
     await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '84');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     for (var i = 0; i < 10 && find.text('已記錄').evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -81,3 +85,8 @@ void main() {
     expect(await repository.listForProfile(profile.id), isEmpty);
   });
 }
+
+
+
+
+
