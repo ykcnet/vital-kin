@@ -23,6 +23,7 @@
 - P1-10 提醒（最小版）：血壓每日 07:30／21:30，設定頁可各自開關，點通知直達 `/bp/new`；`flutter_local_notifications`＋`timezone`，Android 權限與 receiver 已宣告，P1 僅 Android 排程
 - P1-11 備份：加密 JSON（`.vkbak`），PBKDF2-HMAC-SHA256 12 萬次＋AES-256-GCM；設定頁匯出（系統分享）與還原（密碼、覆蓋確認）；還原後同步通知排程
 - 測試：95 個全綠（含加密 roundtrip、跨資料庫還原、提醒與設定頁）；`flutter analyze` 零問題
+- `git init` 完成，首個 commit `bfc7381`（Phase 1 MVP），工作區乾淨
 
 ### [待決]
 
@@ -37,7 +38,7 @@
 
 1. Phase 1 收尾：實機驗收（趨勢、提醒、備份）與 1000 筆效能
 2. 趨勢圖若在 Windows 桌機縮放手感不佳，再調整 `FlTransformationConfig`
-3. 決定是否 `git init`，再進 Phase 2（F-11 長輩模式、F-09 PDF、F-13 OCR）
+3. 進 Phase 2（F-11 長輩模式、F-09 PDF、F-13 OCR）
 
 ### [限制]
 
