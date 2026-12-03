@@ -39,6 +39,7 @@
 - F-08「722 量測週」：分析頁顯示 7 天進度，每天中午前後各至少 2 筆才算完成
 - F-08 安靜時段：可設定起訖（支援跨午夜），落在時段內的提醒不排程
 - App 圖示重新設計：teal 底、白色愛心＋心跳線、右下淺珊瑚色小愛心代表家人；Android adaptive icon＋Windows ico（`flutter_launcher_icons`）
+- 啟動畫面：teal 背景＋雙心 logo（Android 12+ splash 與舊版 launch background）；通知小圖示改為白色心跳線
 - 測試：146 個全綠（含安靜時段）；`flutter analyze` 零問題
 - `git init` 完成，首個 commit `bfc7381`（Phase 1 MVP），工作區乾淨
 

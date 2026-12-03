@@ -54,7 +54,7 @@ class NotificationService implements ReminderScheduler {
       // 取不到時區時沿用預設，不阻擋 App 啟動。
     }
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('ic_notification');
     const windows = WindowsInitializationSettings(
       appName: 'VitalKin',
       appUserModelId: 'com.vitalkin.app',
@@ -151,6 +151,7 @@ class NotificationService implements ReminderScheduler {
           'bp_reminder',
           '血壓提醒',
           channelDescription: '每天提醒量血壓',
+          icon: 'ic_notification',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
         ),
