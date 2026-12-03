@@ -99,13 +99,14 @@ void main() {
     await pumpApp(tester, db, auth, sync: SyncService(db, remote));
     await tester.pumpAndSettle();
 
+    expect(remote.pullCalled, isTrue);
+
     await tester.tap(find.text('設定').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('立即同步'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('同步完成'), findsOneWidget);
-    expect(remote.pullCalled, isTrue);
   });
 }
 

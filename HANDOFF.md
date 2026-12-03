@@ -31,6 +31,7 @@
 - F-15 登入骨架：`AuthService` 抽象＋Supabase Email OTP 實作、`/login` 驗證碼流程、設定頁帳號區塊（登入／登出）；設定從 `SUPABASE_URL`／`SUPABASE_PUBLISHABLE_KEY` 注入，未設定時只顯示說明
 - F-15 遠端同步程式：Outbox 推送帶完整欄位、pull 以 `updatedAt` LWW 套用（含軟刪除）、camelCase↔snake_case 映射、Supabase remote；設定頁登入後可「立即同步」
 - F-15 pull 游標：schema v5 `sync_state`，第二次起只抓 `updated_at` 之後的變更；`sync()` 整合推送＋拉取
+- F-15 自動同步：App 啟動或登入後自動同步一次，成功後刷新血壓／體重／提醒
 - 測試：125 個全綠（含 LWW、游標、欄位映射、立即同步）；`flutter analyze` 零問題
 - `git init` 完成，首個 commit `bfc7381`（Phase 1 MVP），工作區乾淨
 
@@ -46,7 +47,7 @@
 - 實機驗收 OCR：光線、螢幕反光、數字誤判與重拍流程
 - 實機驗收 CSV（Excel 開啟中文）與刪除全部資料
 - 金鑰存在系統安全儲存：重裝／清除安全儲存會失去金鑰，舊 DB 無法解密；需提醒使用者先做加密備份
-- F-15 尚未接遠端實測：缺 Supabase 專案 URL／key、OTP 設定；尚未做自動同步（目前只有「立即同步」）
+- F-15 尚未接遠端實測：缺 Supabase 專案 URL／key、OTP 設定；自動同步已做，但沒有後端可驗
 - `assets/fonts/NotoSansTC-Regular.ttf` 約 5.7 MB，APK 會變大；若需縮小再做 Big5 常用字子集
 - 舊多成員資料目前直接整庫清除；若之後有真實使用者需改為先匯出再清除
 

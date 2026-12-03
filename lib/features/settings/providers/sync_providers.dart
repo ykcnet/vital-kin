@@ -6,6 +6,10 @@ import '../../../core/database/database_provider.dart';
 import '../../../data/sync/supabase_sync_remote.dart';
 import '../../../data/sync/sync_service.dart';
 import '../../../domain/sync/sync_models.dart';
+import '../../auth/providers/auth_providers.dart';
+import '../../blood_pressure/providers/bp_providers.dart';
+import '../../weight/providers/weight_providers.dart';
+import 'reminder_providers.dart';
 
 final Provider<SyncRemote?> syncRemoteProvider = Provider<SyncRemote?>(
   (ref) {
@@ -21,3 +25,26 @@ final Provider<SyncService?> syncServiceProvider = Provider<SyncService?>(
     return SyncService(ref.watch(appDatabaseProvider), remote);
   },
 );
+
+/// App 啟動或登入後自動同步一次；失敗不影響其他功能。
+final FutureProvider<void> autoSyncProvider = FutureProvider<void>((
+  ref,
+) async {
+  final session = await ref.watch(authSessionProvider.future);
+  if (session == null) return;
+  final service = ref.watch(syncServiceProvider);
+  if (service == null) return;
+
+  try {
+    await service.sync();
+  } catch (_) {
+    return;
+  }
+
+  ref.invalidate(latestBpProvider);
+  ref.invalidate(bpReadingsProvider);
+  ref.invalidate(latestWeightProvider);
+  ref.invalidate(weightReadingsProvider);
+  ref.invalidate(remindersProvider);
+  ref.invalidate(reminderSyncProvider);
+});
