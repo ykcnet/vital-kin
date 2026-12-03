@@ -11,10 +11,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/ocr/ocr_service.dart';
+import '../../../core/speech/speech_service.dart';
 import '../../../domain/entities/bp_reading.dart';
 import '../../../domain/rules/blood_pressure.dart';
 import '../../../domain/rules/bp_assessment.dart';
 import '../../../domain/rules/bp_ocr.dart';
+import '../../../domain/rules/speech_bp.dart';
 import '../../../domain/validators/bp_input_validators.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../../settings/providers/reminder_providers.dart';
@@ -43,9 +45,12 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
   bool _medicationTaken = false;
   bool _saving = false;
   bool _ocrBusy = false;
+  bool _listening = false;
+  final SpeechService _speech = SpeechService();
 
   @override
   void dispose() {
+    unawaited(_speech.stop());
     _sbp.dispose();
     _dbp.dispose();
     _pulse.dispose();
@@ -89,6 +94,40 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
         time.minute,
       );
     });
+  }
+
+  Future<void> _toggleSpeech() async {
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+
+    try {
+      await _speech.listen(
+        onResult: (words) {
+          final result = parseBpFromSpeech(words);
+          if (result == null || !mounted) return;
+          setState(() {
+            _sbp.text = result.systolic.toString();
+            _dbp.text = result.diastolic.toString();
+            if (result.pulse != null) _pulse.text = result.pulse.toString();
+          });
+        },
+        onStatus: (status) {
+          if ((status == 'done' || status == 'notListening') && mounted) {
+            setState(() => _listening = false);
+          }
+        },
+      );
+      if (mounted) setState(() => _listening = true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('語音輸入失敗：$e')),
+        );
+      }
+    }
   }
 
   Future<void> _pickAndRecognize() async {
@@ -404,16 +443,27 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
           ),
           children: <Widget>[
             if (canUseOcr) ...<Widget>[
-              OutlinedButton.icon(
-                onPressed: _ocrBusy ? null : _pickAndRecognize,
-                icon: _ocrBusy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.document_scanner_outlined),
-                label: Text(_ocrBusy ? '辨識中…' : '拍照辨識血壓計'),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    onPressed: _ocrBusy ? null : _pickAndRecognize,
+                    icon: _ocrBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.document_scanner_outlined),
+                    label: Text(_ocrBusy ? '辨識中…' : '拍照辨識血壓計'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _toggleSpeech,
+                    icon: Icon(_listening ? Icons.mic_off : Icons.mic),
+                    label: Text(_listening ? '停止' : '語音輸入'),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
             ],
