@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -27,10 +29,28 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(driftDatabase(name: 'vital_kin_dev'));
+  AppDatabase({File? file, String? encryptionKey})
+      : super(
+          driftDatabase(
+            name: 'vital_kin_dev',
+            native: DriftNativeOptions(
+              databasePath: file == null ? null : () async => file.path,
+              setup: encryptionKey == null
+                  ? null
+                  : (db) {
+                      assert(db.select('PRAGMA cipher;').isNotEmpty);
+                      db.execute(
+                        "PRAGMA key = '${_escapeKey(encryptionKey)}';",
+                      );
+                    },
+            ),
+          ),
+        );
 
   /// 測試用：注入記憶體資料庫。
   AppDatabase.withExecutor(super.executor);
+
+  static String _escapeKey(String key) => key.replaceAll("'", "''");
 
   @override
   int get schemaVersion => 3;

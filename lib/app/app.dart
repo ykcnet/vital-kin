@@ -24,4 +24,7 @@ class VitalKinApp extends ConsumerWidget {
 }
 
 /// 供測試或其他入口建立 root ProviderScope。
-Widget buildApp() => const ProviderScope(child: VitalKinApp());
+Widget buildApp({List<dynamic> overrides = const <dynamic>[]}) => ProviderScope(
+      overrides: overrides.cast(),
+      child: const VitalKinApp(),
+    );

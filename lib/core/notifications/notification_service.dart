@@ -13,6 +13,9 @@ abstract interface class ReminderScheduler {
 
   /// [skipToday] 為 true 時，今天的提醒不排（當天已有血壓紀錄）。
   Future<void> sync(List<Reminder> reminders, {bool skipToday = false});
+
+  /// 清除所有已排程提醒（刪除全部資料時使用）。
+  Future<void> cancelAll();
 }
 
 /// 本機每日提醒（P1-10）。P1 先支援 Android；其他平台回報允許但不排程。
@@ -93,6 +96,12 @@ class NotificationService implements ReminderScheduler {
         await _plugin.cancel(id: id);
       }
     }
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await init();
+    await _plugin.cancelAllPendingNotifications();
   }
 
   Future<void> _scheduleDaily(

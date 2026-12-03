@@ -123,7 +123,7 @@ void main() {
     await createProfile(tester);
     await openSettings(tester);
 
-    await tester.scrollUntilVisible(find.text('還原備份'), 250);
+    await tester.ensureVisible(find.text('匯出備份'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('匯出備份'));
     await tester.pumpAndSettle();
@@ -149,12 +149,32 @@ void main() {
 
     expect(scheduler.lastSkipToday, isTrue);
   });
+  testWidgets('刪除全部資料後回到建立畫面', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final scheduler = _FakeScheduler();
+    await pumpApp(tester, db, scheduler: scheduler);
+    await createProfile(tester);
+    await openSettings(tester);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除全部資料'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除全部'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('還沒有個人資料'), findsOneWidget);
+    expect(await DriftProfileRepository(db).get(), isNull);
+    expect(scheduler.cancelAllCalled, isTrue);
+  });
 }
 
 class _FakeScheduler implements ReminderScheduler {
   bool allowed = true;
   List<Reminder> synced = <Reminder>[];
   bool? lastSkipToday;
+  bool cancelAllCalled = false;
 
   @override
   Future<bool> requestPermission() async => allowed;
@@ -163,6 +183,11 @@ class _FakeScheduler implements ReminderScheduler {
   Future<void> sync(List<Reminder> reminders, {bool skipToday = false}) async {
     synced = reminders;
     lastSkipToday = skipToday;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalled = true;
   }
 }
 

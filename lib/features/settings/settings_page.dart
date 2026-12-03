@@ -11,6 +11,7 @@ import '../blood_pressure/providers/bp_providers.dart';
 import '../profile/providers/profile_providers.dart';
 import '../weight/providers/weight_providers.dart';
 import 'providers/backup_providers.dart';
+import 'providers/data_providers.dart';
 import 'providers/reminder_providers.dart';
 import 'providers/report_providers.dart';
 
@@ -111,6 +112,69 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('報告產生失敗：$e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
+    try {
+      final file = await ref.read(csvServiceProvider).export();
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[XFile(file.path)],
+          subject: 'VitalKin 資料匯出',
+          text: 'VitalKin 血壓與體重 CSV。',
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('CSV 匯出失敗：$e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('刪除全部資料？'),
+        content: const Text('個人資料、血壓、體重與提醒都會刪除，無法復原。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('刪除全部'),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false)) return;
+
+    try {
+      await ref.read(dataMaintenanceProvider).deleteAll();
+      try {
+        await ref.read(reminderSchedulerProvider).cancelAll();
+      } catch (_) {
+        // 通知清除失敗不影響資料刪除。
+      }
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(latestBpProvider);
+      ref.invalidate(bpReadingsProvider);
+      ref.invalidate(latestWeightProvider);
+      ref.invalidate(weightReadingsProvider);
+      ref.invalidate(remindersProvider);
+      ref.invalidate(reminderSyncProvider);
+      if (context.mounted) context.go('/');
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('刪除失敗：$e')),
         );
       }
     }
@@ -306,6 +370,33 @@ class SettingsPage extends ConsumerWidget {
               subtitle: const Text('近 30 天摘要與趨勢，PDF 未加密'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _exportReport(context, ref),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.table_view_outlined),
+                  title: const Text('匯出 CSV'),
+                  subtitle: const Text('Excel 可讀，含血壓與體重'),
+                  onTap: () => _exportCsv(context, ref),
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_forever_outlined,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: Text(
+                    '刪除全部資料',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  subtitle: const Text('無法復原'),
+                  onTap: () => _deleteAll(context, ref),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
