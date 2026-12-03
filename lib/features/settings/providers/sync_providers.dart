@@ -11,6 +11,13 @@ import '../../blood_pressure/providers/bp_providers.dart';
 import '../../weight/providers/weight_providers.dart';
 import 'reminder_providers.dart';
 
+class SyncStatus {
+  const SyncStatus({required this.pending, this.lastPulledAt});
+
+  final int pending;
+  final DateTime? lastPulledAt;
+}
+
 final Provider<SyncRemote?> syncRemoteProvider = Provider<SyncRemote?>(
   (ref) {
     if (!SupabaseConfig.configured) return null;
@@ -25,6 +32,18 @@ final Provider<SyncService?> syncServiceProvider = Provider<SyncService?>(
     return SyncService(ref.watch(appDatabaseProvider), remote);
   },
 );
+
+/// 待上傳筆數與上次同步時間。
+final FutureProvider<SyncStatus?> syncStatusProvider =
+    FutureProvider<SyncStatus?>((ref) async {
+  final service = ref.watch(syncServiceProvider);
+  if (service == null) return null;
+  await ref.watch(autoSyncProvider.future);
+  return SyncStatus(
+    pending: await service.pendingCount(),
+    lastPulledAt: await service.lastPulledAt(),
+  );
+});
 
 /// App 啟動或登入後自動同步一次；失敗不影響其他功能。
 final FutureProvider<void> autoSyncProvider = FutureProvider<void>((

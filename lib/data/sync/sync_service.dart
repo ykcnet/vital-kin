@@ -76,6 +76,13 @@ class SyncService {
     return rows.length;
   }
 
+  Future<DateTime?> lastPulledAt() async {
+    final state = await (_db.select(_db.syncState)
+          ..where((t) => t.id.equals('cursor')))
+        .getSingleOrNull();
+    return state?.lastPulledAt;
+  }
+
   Future<Map<String, dynamic>?> _buildPayload(SyncOutboxRow row) async {
     switch (row.entityType) {
       case 'profile':

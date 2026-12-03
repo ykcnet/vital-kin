@@ -218,6 +218,7 @@ void main() {
 
     expect(remote.sinceCalls.first, isNull);
     expect(remote.sinceCalls.last, isNotNull);
+    expect(await service.lastPulledAt(), isNotNull);
   });
 }
 

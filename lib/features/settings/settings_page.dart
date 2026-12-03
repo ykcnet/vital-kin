@@ -256,6 +256,7 @@ class SettingsPage extends ConsumerWidget {
       ref.invalidate(weightReadingsProvider);
       ref.invalidate(remindersProvider);
       ref.invalidate(reminderSyncProvider);
+      ref.invalidate(syncStatusProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('同步完成：上傳 ${result.pushed}、下載 ${result.pulled}')),
@@ -268,6 +269,17 @@ class SettingsPage extends ConsumerWidget {
         );
       }
     }
+  }
+
+  String _syncSubtitle(SyncStatus? status) {
+    if (status == null) return '上傳待同步並下載遠端變更';
+    final last = status.lastPulledAt?.toLocal();
+    final lastLabel = last == null
+        ? '尚未同步'
+        : '上次同步 ${last.month}/${last.day} '
+            '${last.hour.toString().padLeft(2, '0')}:'
+            '${last.minute.toString().padLeft(2, '0')}';
+    return '待上傳 ${status.pending} 筆 · $lastLabel';
   }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
@@ -310,6 +322,7 @@ class SettingsPage extends ConsumerWidget {
     final profile = ref.watch(currentProfileProvider);
     final authService = ref.watch(authServiceProvider);
     final session = ref.watch(authSessionProvider);
+    final syncStatus = ref.watch(syncStatusProvider);
     final reminders =
         profile == null ? null : ref.watch(remindersProvider(profile.id));
 
@@ -376,7 +389,7 @@ class SettingsPage extends ConsumerWidget {
                     ListTile(
                       leading: const Icon(Icons.sync),
                       title: const Text('立即同步'),
-                      subtitle: const Text('上傳待同步並下載遠端變更'),
+                      subtitle: Text(_syncSubtitle(syncStatus.value)),
                       onTap: () => _syncNow(context, ref),
                     ),
                   ],

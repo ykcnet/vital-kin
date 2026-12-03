@@ -31,7 +31,7 @@
 - F-15 登入骨架：`AuthService` 抽象＋Supabase Email OTP 實作、`/login` 驗證碼流程、設定頁帳號區塊（登入／登出）；設定從 `SUPABASE_URL`／`SUPABASE_PUBLISHABLE_KEY` 注入，未設定時只顯示說明
 - F-15 遠端同步程式：Outbox 推送帶完整欄位、pull 以 `updatedAt` LWW 套用（含軟刪除）、camelCase↔snake_case 映射、Supabase remote；設定頁登入後可「立即同步」
 - F-15 pull 游標：schema v5 `sync_state`，第二次起只抓 `updated_at` 之後的變更；`sync()` 整合推送＋拉取
-- F-15 自動同步：App 啟動或登入後自動同步一次，成功後刷新血壓／體重／提醒
+- F-15 自動同步：App 啟動或登入後自動同步一次，成功後刷新血壓／體重／提醒；設定頁顯示待上傳筆數與上次同步時間
 - F-07 洞察（體重↔收縮壓）：30 天內同日平均做線性迴歸，樣本 <14 天不顯示；分析頁顯示斜率、相關係數與「非因果」提醒
 - F-04 語音輸入（Android）：中文／阿拉伯數字都能解析（例如「收縮壓一百三十五 舒張壓八十五」），填入欄位後仍需人工確認；麥克風權限與辨識服務查詢已加
 - 測試：133 個全綠（含語音數字解析）；`flutter analyze` 零問題
