@@ -12,6 +12,7 @@ import '../profile/providers/profile_providers.dart';
 import '../weight/providers/weight_providers.dart';
 import 'providers/backup_providers.dart';
 import 'providers/reminder_providers.dart';
+import 'providers/report_providers.dart';
 
 const String _appVersion = '1.0.0';
 
@@ -93,6 +94,25 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('匯出失敗：$e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportReport(BuildContext context, WidgetRef ref) async {
+    try {
+      final file = await ref.read(reportServiceProvider).generate();
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[XFile(file.path)],
+          subject: 'VitalKin 健康報告',
+          text: 'VitalKin 健康報告（僅供參考，非診斷）。',
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('報告產生失敗：$e')),
         );
       }
     }
@@ -281,6 +301,16 @@ class SettingsPage extends ConsumerWidget {
                   onTap: () => _restoreBackup(context, ref),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('匯出 PDF 報告'),
+              subtitle: const Text('近 30 天摘要與趨勢，PDF 未加密'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _exportReport(context, ref),
             ),
           ),
           const SizedBox(height: AppSpacing.md),

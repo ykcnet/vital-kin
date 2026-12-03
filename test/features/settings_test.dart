@@ -81,6 +81,9 @@ void main() {
     await openSettings(tester);
 
     await tester.scrollUntilVisible(find.text('免責聲明'), 200);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('免責聲明'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('免責聲明'));
     await tester.pumpAndSettle();
 

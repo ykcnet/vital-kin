@@ -44,6 +44,7 @@
 - Android SDK（platform 36、build-tools 36）、JDK 21、Gradle
 - 一支 Android 手機（Android 14 以上；Health Connect 已內建）
 - Git
+- nuget.exe（`M:\dev\tools\nuget`，Windows 建置 `flutter_tts` 需要）
 
 開新終端先執行 `. M:\dev\tools\env.ps1`，它會設好 PATH、`JAVA_HOME`、`ANDROID_HOME`、`PUB_CACHE`。
 
