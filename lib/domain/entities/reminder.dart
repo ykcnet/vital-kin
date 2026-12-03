@@ -27,10 +27,23 @@ class Reminder {
     required this.profileId,
     required this.type,
     required this.enabled,
+    required this.timeOfDay,
   });
 
   final String id;
   final String profileId;
   final ReminderType type;
   final bool enabled;
+  final String timeOfDay;
+
+  String get timeLabel => timeOfDay;
+
+  int get hour => int.tryParse(timeOfDay.split(':').first) ?? type.hour;
+
+  int get minute {
+    final parts = timeOfDay.split(':');
+    return parts.length > 1
+        ? int.tryParse(parts[1]) ?? type.minute
+        : type.minute;
+  }
 }

@@ -61,6 +61,7 @@ dependencies:
   sqlite3: ^3.9.2
   supabase_flutter: ^2.18.3
   speech_to_text: ^7.5.0
+  volume_controller: ^3.7.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -11,6 +11,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   speech_to_text_windows
   url_launcher_windows
   share_plus
+  volume_controller
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

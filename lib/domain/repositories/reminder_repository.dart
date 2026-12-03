@@ -8,4 +8,7 @@ abstract interface class ReminderRepository {
   Future<List<Reminder>> listForProfile(String profileId);
 
   Future<void> setEnabled(String profileId, ReminderType type, bool enabled);
+
+  /// 設定提醒時間（`HH:mm`）。
+  Future<void> setTime(String profileId, ReminderType type, String timeOfDay);
 }

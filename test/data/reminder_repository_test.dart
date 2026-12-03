@@ -48,4 +48,16 @@ void main() {
     expect(evening.enabled, isFalse);
     expect(morning.enabled, isTrue);
   });
+
+  test('可調整提醒時間並保留', () async {
+    await repo.ensureDefaults('p');
+    await repo.setTime('p', ReminderType.bpMorning, '08:15');
+
+    final reminders = await repo.listForProfile('p');
+    final morning =
+        reminders.firstWhere((r) => r.type == ReminderType.bpMorning);
+    expect(morning.timeLabel, '08:15');
+    expect(morning.hour, 8);
+    expect(morning.minute, 15);
+  });
 }

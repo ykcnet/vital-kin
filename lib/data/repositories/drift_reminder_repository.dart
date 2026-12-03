@@ -60,6 +60,7 @@ class DriftReminderRepository implements ReminderRepository {
           profileId: row.profileId,
           type: type,
           enabled: row.enabled,
+          timeOfDay: row.timeOfDay,
         ),
       );
     }
@@ -90,6 +91,39 @@ class DriftReminderRepository implements ReminderRepository {
     if (updated == 0) {
       await ensureDefaults(profileId);
       await setEnabled(profileId, type, enabled);
+      return;
+    }
+    await enqueueSyncChange(
+      _db,
+      entityType: 'reminder',
+      entityId: '${profileId}_${type.storageValue}',
+      operation: 'upsert',
+    );
+  }
+
+  @override
+  Future<void> setTime(
+    String profileId,
+    ReminderType type,
+    String timeOfDay,
+  ) async {
+    final now = DateTime.now().toUtc();
+    final updated = await (_db.update(_db.reminders)
+          ..where(
+            (t) =>
+                t.profileId.equals(profileId) &
+                t.type.equals(type.storageValue) &
+                t.deletedAt.isNull(),
+          ))
+        .write(
+      RemindersCompanion(
+        timeOfDay: Value(timeOfDay),
+        updatedAt: Value(now),
+      ),
+    );
+    if (updated == 0) {
+      await ensureDefaults(profileId);
+      await setTime(profileId, type, timeOfDay);
       return;
     }
     await enqueueSyncChange(

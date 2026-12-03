@@ -8,6 +8,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
+import 'package:volume_controller/volume_controller.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/ocr/ocr_service.dart';
@@ -17,6 +18,7 @@ import '../../../domain/rules/blood_pressure.dart';
 import '../../../domain/rules/bp_assessment.dart';
 import '../../../domain/rules/bp_ocr.dart';
 import '../../../domain/rules/speech_bp.dart';
+import '../../../domain/rules/voice_volume.dart';
 import '../../../domain/validators/bp_input_validators.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../../settings/providers/reminder_providers.dart';
@@ -390,12 +392,39 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
   }
 
   Future<void> _speakSaved() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+
+    final volume = VolumeController.instance;
+    volume.showSystemUI = false;
+    double? originalVolume;
+    var wasMuted = false;
     try {
+      originalVolume = await volume.getVolume();
+      wasMuted = await volume.isMuted();
+      if (wasMuted) {
+        await volume.setMute(false);
+      }
+      final boost = boostedVolume(originalVolume);
+      if (boost != null) {
+        await volume.setVolume(boost);
+      }
+
       final tts = FlutterTts();
       await tts.setLanguage('zh-TW');
+      await tts.awaitSpeakCompletion(true);
       await tts.speak('已記錄');
     } catch (_) {
-      // 語音不可用時仍完成儲存流程。
+      // 音量或語音不可用時不影響儲存。
+    } finally {
+      try {
+        if (wasMuted) {
+          await volume.setMute(true);
+        } else if (originalVolume != null) {
+          await volume.setVolume(originalVolume);
+        }
+      } catch (_) {
+        // 還原失敗不影響流程。
+      }
     }
   }
 

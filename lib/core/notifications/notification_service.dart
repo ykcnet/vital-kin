@@ -91,7 +91,7 @@ class NotificationService implements ReminderScheduler {
           ? _morningId
           : _eveningId;
       if (reminder.enabled) {
-        await _scheduleDaily(id, reminder.type, skipToday: skipToday);
+        await _scheduleDaily(id, reminder, skipToday: skipToday);
       } else {
         await _plugin.cancel(id: id);
       }
@@ -106,14 +106,14 @@ class NotificationService implements ReminderScheduler {
 
   Future<void> _scheduleDaily(
     int id,
-    ReminderType type, {
+    Reminder reminder, {
     required bool skipToday,
   }) async {
     final now = tz.TZDateTime.now(tz.local);
     final localNext = nextReminderAt(
       now: DateTime(now.year, now.month, now.day, now.hour, now.minute),
-      hour: type.hour,
-      minute: type.minute,
+      hour: reminder.hour,
+      minute: reminder.minute,
       skipToday: skipToday,
     );
     final next = tz.TZDateTime(
@@ -121,8 +121,8 @@ class NotificationService implements ReminderScheduler {
       localNext.year,
       localNext.month,
       localNext.day,
-      type.hour,
-      type.minute,
+      reminder.hour,
+      reminder.minute,
     );
 
     await _plugin.zonedSchedule(
@@ -139,7 +139,7 @@ class NotificationService implements ReminderScheduler {
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       title: '量血壓時間',
-      body: '${type.label}時間到了，記得記錄今天的血壓。',
+      body: '${reminder.type.label}時間到了，記得記錄今天的血壓。',
       payload: '/bp/new',
       matchDateTimeComponents: DateTimeComponents.time,
     );

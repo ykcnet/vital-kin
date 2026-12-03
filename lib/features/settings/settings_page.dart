@@ -42,6 +42,36 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _pickReminderTime(
+    BuildContext context,
+    WidgetRef ref,
+    Profile profile,
+    Reminder reminder,
+  ) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: reminder.hour, minute: reminder.minute),
+      helpText: '選擇提醒時間',
+    );
+    if (picked == null) return;
+
+    final value = '${picked.hour.toString().padLeft(2, '0')}:'
+        '${picked.minute.toString().padLeft(2, '0')}';
+    try {
+      await ref
+          .read(reminderRepositoryProvider)
+          .setTime(profile.id, reminder.type, value);
+      ref.invalidate(remindersProvider(profile.id));
+      ref.invalidate(reminderSyncProvider(profile.id));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('時間設定失敗：$e')),
+        );
+      }
+    }
+  }
+
   Future<void> _setReminder(
     BuildContext context,
     WidgetRef ref,
@@ -430,18 +460,46 @@ class SettingsPage extends ConsumerWidget {
                     data: (items) => Column(
                       children: <Widget>[
                         for (final reminder in items)
-                          SwitchListTile(
-                            title: Text(
-                              '${reminder.type.label} '
-                              '${reminder.type.timeLabel}',
+                          ListTile(
+                            leading: Icon(
+                              reminder.enabled
+                                  ? Icons.notifications_active
+                                  : Icons.notifications_off,
                             ),
-                            value: reminder.enabled,
-                            onChanged: (value) => _setReminder(
+                            title: Text(reminder.type.label),
+                            subtitle: Text(
+                              '${reminder.timeLabel} · 點一下可改時間',
+                            ),
+                            onTap: () => _pickReminderTime(
                               context,
                               ref,
                               profile,
-                              reminder.type,
-                              value,
+                              reminder,
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                IconButton(
+                                  onPressed: () => _pickReminderTime(
+                                    context,
+                                    ref,
+                                    profile,
+                                    reminder,
+                                  ),
+                                  icon: const Icon(Icons.schedule),
+                                  tooltip: '改時間',
+                                ),
+                                Switch(
+                                  value: reminder.enabled,
+                                  onChanged: (value) => _setReminder(
+                                    context,
+                                    ref,
+                                    profile,
+                                    reminder.type,
+                                    value,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],

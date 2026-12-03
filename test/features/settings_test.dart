@@ -100,11 +100,19 @@ void main() {
     await createProfile(tester);
     await openSettings(tester);
 
-    await tester.scrollUntilVisible(find.text('晚上血壓 21:30'), 200);
-    expect(find.text('早上血壓 07:30'), findsOneWidget);
-    expect(find.text('晚上血壓 21:30'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('晚上血壓'), 200);
+    expect(find.text('早上血壓'), findsOneWidget);
+    expect(find.text('晚上血壓'), findsOneWidget);
+    expect(find.textContaining('07:30'), findsOneWidget);
+    expect(find.textContaining('21:30'), findsOneWidget);
 
-    await tester.tap(find.text('晚上血壓 21:30'));
+    final eveningSwitch = find.descendant(
+      of: find.widgetWithText(ListTile, '晚上血壓'),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(eveningSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(eveningSwitch);
     await tester.pumpAndSettle();
 
     final profile = await DriftProfileRepository(db).get();
