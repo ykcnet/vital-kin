@@ -145,3 +145,4 @@ features → app → domain ← data
 - [產品規劃與功能規格 v1.5](docs/product-plan.md)
 - [ADR-0001：技術選型 Flutter](docs/adr/ADR-0001-flutter.md)
 - [Spike 驗證報告 2026-12-03](docs/spike-report-2026-12-03.md)
+- [實機驗收清單](docs/acceptance.md)

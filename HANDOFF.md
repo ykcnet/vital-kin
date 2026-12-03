@@ -59,7 +59,7 @@
 
 ### [下一步]
 
-1. Phase 1 收尾：實機驗收（趨勢、提醒、備份）與 1000 筆效能
+1. 實機驗收：照 `docs/acceptance.md` 逐項測試（提醒、OCR、語音、PDF、備份、長輩模式）
 2. 趨勢圖若在 Windows 桌機縮放手感不佳，再調整 `FlTransformationConfig`
 3. F-12 已完成；F-15 同步、登入、pull 游標完成，等 Supabase 專案做端到端測試與自動同步
 
