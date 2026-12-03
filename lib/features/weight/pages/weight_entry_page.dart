@@ -15,7 +15,10 @@ import '../providers/weight_providers.dart';
 
 /// 新增體重（F-02）：0.1 kg 精度；與前次相差 > 3 kg 需確認。
 class WeightEntryPage extends ConsumerStatefulWidget {
-  const WeightEntryPage({super.key});
+  const WeightEntryPage({this.existing, super.key});
+
+  /// 有值代表編輯既有紀錄。
+  final WeightReading? existing;
 
   @override
   ConsumerState<WeightEntryPage> createState() => _WeightEntryPageState();
@@ -31,6 +34,20 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
   bool _isFasting = false;
   bool _saving = false;
   bool _ocrBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing == null) return;
+    _weight.text = existing.weightKg.toStringAsFixed(1);
+    if (existing.bodyFatPct != null) {
+      _bodyFat.text = existing.bodyFatPct!.toStringAsFixed(1);
+    }
+    _note.text = existing.note ?? '';
+    _measuredAt = existing.measuredAt.toLocal();
+    _isFasting = existing.isFasting ?? false;
+  }
 
   @override
   void dispose() {
@@ -113,13 +130,13 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
     setState(() => _saving = true);
     final kg = double.parse(_weight.text.trim());
 
-    if (!await _confirmLargeJump(kg)) {
+    if (widget.existing == null && !await _confirmLargeJump(kg)) {
       if (mounted) setState(() => _saving = false);
       return;
     }
 
     final reading = WeightReading(
-      id: const Uuid().v4(),
+      id: widget.existing?.id ?? const Uuid().v4(),
       profileId: profile.id,
       measuredAt: _measuredAt.toUtc(),
       weightKg: kg,
@@ -185,7 +202,7 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
     final canUseOcr = defaultTargetPlatform == TargetPlatform.android;
 
     return Scaffold(
-      appBar: AppBar(title: Text('新增體重${profile == null ? '' : ' · ${profile.name}'}')),
+      appBar: AppBar(title: Text('${widget.existing == null ? '新增' : '編輯'}體重${profile == null ? '' : ' · ${profile.name}'}')),
       body: Form(
         key: _formKey,
         child: ListView(

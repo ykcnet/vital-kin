@@ -73,6 +73,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('68.4 kg'), findsOneWidget);
   });
+
+  testWidgets('點擊紀錄可編輯血壓', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpApp(tester, db);
+    await createProfile(tester);
+
+    await tester.tap(find.text('記錄血壓'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '128');
+    await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '82');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('紀錄').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('128 / 82'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('編輯血壓'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '140');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('140 / 82'), findsOneWidget);
+    expect(await db.select(db.bpReadings).get(), hasLength(1));
+  });
 }
 
 

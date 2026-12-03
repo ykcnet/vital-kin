@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../domain/entities/bp_reading.dart';
@@ -110,6 +111,7 @@ class _BpList extends ConsumerWidget {
                   '${local.minute.toString().padLeft(2, '0')} · ${level.label}'
                   '${r.isOutlier ? ' · 超出合理範圍' : ''}',
                 ),
+                onTap: () => context.push('/bp/new', extra: r),
                 trailing: IconButton(
                   onPressed: () => _delete(context, ref, r),
                   icon: const Icon(Icons.delete_outline),
@@ -188,6 +190,7 @@ class _WeightList extends ConsumerWidget {
                   '${local.minute.toString().padLeft(2, '0')}'
                   '${r.bodyFatPct == null ? '' : ' · 體脂 ${r.bodyFatPct!.toStringAsFixed(1)}%'}',
                 ),
+                onTap: () => context.push('/weight/new', extra: r),
                 trailing: IconButton(
                   onPressed: () => _delete(context, ref, r),
                   icon: const Icon(Icons.delete_outline),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/notifications/notification_service.dart';
+import '../domain/entities/bp_reading.dart';
+import '../domain/entities/weight_reading.dart';
 import '../features/weight/pages/weight_entry_page.dart';
 
 import '../features/auth/pages/login_page.dart';
@@ -107,11 +109,13 @@ GoRouter createRouter() => GoRouter(
     ),
     GoRoute(
       path: '/weight/new',
-      builder: (context, state) => const WeightEntryPage(),
+      builder: (context, state) =>
+          WeightEntryPage(existing: state.extra as WeightReading?),
     ),
     GoRoute(
       path: '/bp/new',
-      builder: (context, state) => const BpEntryPage(),
+      builder: (context, state) =>
+          BpEntryPage(existing: state.extra as BpReading?),
     ),
     GoRoute(
       path: '/profile',

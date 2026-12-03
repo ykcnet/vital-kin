@@ -24,7 +24,10 @@ import '../providers/bp_providers.dart';
 
 /// 新增血壓（S-02）。目標：熟悉使用者 15 秒內完成（F-01）。
 class BpEntryPage extends ConsumerStatefulWidget {
-  const BpEntryPage({super.key});
+  const BpEntryPage({this.existing, super.key});
+
+  /// 有值代表編輯既有紀錄。
+  final BpReading? existing;
 
   @override
   ConsumerState<BpEntryPage> createState() => _BpEntryPageState();
@@ -47,6 +50,21 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
   bool _ocrBusy = false;
   bool _listening = false;
   final SpeechService _speech = SpeechService();
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing == null) return;
+    _sbp.text = existing.systolic.toString();
+    _dbp.text = existing.diastolic.toString();
+    if (existing.pulse != null) _pulse.text = existing.pulse.toString();
+    _note.text = existing.note ?? '';
+    _measuredAt = existing.measuredAt.toLocal();
+    _arm = existing.arm ?? '左';
+    _posture = existing.posture ?? '坐';
+    _medicationTaken = existing.medicationTaken ?? false;
+  }
 
   @override
   void dispose() {
@@ -243,7 +261,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
     final elder = profile.elderMode;
 
     setState(() => _saving = true);
-    if (!await _confirmDuplicate()) {
+    if (widget.existing == null && !await _confirmDuplicate()) {
       if (mounted) setState(() => _saving = false);
       return;
     }
@@ -257,7 +275,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
         _measuredAt.isBefore(now.subtract(const Duration(days: 30)));
 
     final reading = BpReading(
-      id: const Uuid().v4(),
+      id: widget.existing?.id ?? const Uuid().v4(),
       profileId: profile.id,
       measuredAt: _measuredAt.toUtc(),
       systolic: sbp,
@@ -304,7 +322,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
         );
       }
       if (!mounted) return;
-      if (elder) {
+      if (elder && widget.existing == null) {
         await _celebrateSave();
         if (!mounted) return;
         context.pop();
@@ -431,7 +449,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
           );
 
     return Scaffold(
-      appBar: AppBar(title: Text('新增血壓${profile == null ? '' : ' · ${profile.name}'}')),
+      appBar: AppBar(title: Text('${widget.existing == null ? '新增' : '編輯'}血壓${profile == null ? '' : ' · ${profile.name}'}')),
       body: Form(
         key: _formKey,
         child: ListView(
