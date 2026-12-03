@@ -28,6 +28,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> dismissSnackBars(WidgetTester tester) async {
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+        .removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('血壓與體重都出現在紀錄頁，刪除後消失', (tester) async {
     final db = AppDatabase.withExecutor(NativeDatabase.memory());
     addTearDown(db.close);
@@ -43,6 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
+    await dismissSnackBars(tester);
 
     // 建立一筆體重
     await tester.tap(find.text('記錄體重'));
@@ -52,6 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
+    await dismissSnackBars(tester);
 
     await tester.tap(find.text('紀錄').last);
     await tester.pumpAndSettle();
@@ -88,6 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
+    await dismissSnackBars(tester);
 
     await tester.tap(find.text('紀錄').last);
     await tester.pumpAndSettle();

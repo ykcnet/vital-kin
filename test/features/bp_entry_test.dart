@@ -48,6 +48,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('128 / 82 · 脈搏 74'), findsOneWidget);
+    expect(find.text('復原'), findsOneWidget);
+
+    await tester.tap(find.text('復原'));
+    await tester.pumpAndSettle();
+    expect(find.text('今天還沒量'), findsOneWidget);
   });
 
   testWidgets('收縮壓小於舒張壓時不儲存', (tester) async {
@@ -107,15 +112,21 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextFormField, '收縮壓'), '128');
       await tester.enterText(find.widgetWithText(TextFormField, '舒張壓'), '82');
-      await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -450));
     await tester.pumpAndSettle();
     await tester.tap(find.text('儲存'));
       await tester.pumpAndSettle();
     }
 
     await enterBp();
+    // 移除復原 SnackBar，避免蓋住第二次的儲存按鈕。
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+        .removeCurrentSnackBar();
+    await tester.pumpAndSettle();
     await enterBp();
 
+    expect(await db.select(db.bpReadings).get(), hasLength(1));
     expect(find.text('可能重複'), findsOneWidget);
     await tester.tap(find.text('仍要儲存'));
     await tester.pumpAndSettle();

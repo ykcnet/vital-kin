@@ -149,7 +149,28 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
       await ref.read(weightReadingRepositoryProvider).save(reading);
       ref.invalidate(latestWeightProvider);
       ref.invalidate(weightReadingsProvider(profile.id));
-      if (mounted) context.pop();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final container = ProviderScope.containerOf(context, listen: false);
+      context.pop();
+      if (widget.existing == null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text('體重已記錄'),
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: '復原',
+              onPressed: () async {
+                await container
+                    .read(weightReadingRepositoryProvider)
+                    .delete(reading.id);
+                container.invalidate(latestWeightProvider);
+                container.invalidate(weightReadingsProvider(profile.id));
+              },
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);

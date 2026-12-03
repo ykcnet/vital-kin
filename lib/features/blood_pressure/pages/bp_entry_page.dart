@@ -332,7 +332,9 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
       if (elder && widget.existing == null) {
         await _celebrateSave();
         if (!mounted) return;
-        context.pop();
+      }
+      context.pop();
+      if (widget.existing == null) {
         messenger.showSnackBar(
           SnackBar(
             content: const Text('血壓已記錄'),
@@ -350,8 +352,6 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
             ),
           ),
         );
-      } else {
-        context.pop();
       }
     } catch (e) {
       if (mounted) {
