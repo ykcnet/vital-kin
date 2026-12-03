@@ -34,10 +34,13 @@ class SupabaseSyncRemote implements SyncRemote {
   }
 
   @override
-  Future<List<SyncChange>> pull() async {
+  Future<List<SyncChange>> pull({DateTime? since}) async {
     final changes = <SyncChange>[];
     for (final entry in _tables.entries) {
-      final rows = await _client.from(entry.value).select();
+      final query = _client.from(entry.value).select();
+      final rows = since == null
+          ? await query
+          : await query.gt('updated_at', since.toIso8601String());
       for (final row in rows) {
         final payload = SyncRowMapper.fromRow(entry.key, row);
         final updatedAt =

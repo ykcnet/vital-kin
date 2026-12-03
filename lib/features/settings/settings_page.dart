@@ -248,8 +248,7 @@ class SettingsPage extends ConsumerWidget {
     final service = ref.read(syncServiceProvider);
     if (service == null) return;
     try {
-      final pushed = await service.pushPending();
-      final pulled = await service.pull();
+      final result = await service.sync();
       ref.invalidate(myProfileProvider);
       ref.invalidate(latestBpProvider);
       ref.invalidate(bpReadingsProvider);
@@ -259,7 +258,7 @@ class SettingsPage extends ConsumerWidget {
       ref.invalidate(reminderSyncProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('同步完成：上傳 $pushed、下載 $pulled')),
+          SnackBar(content: Text('同步完成：上傳 ${result.pushed}、下載 ${result.pulled}')),
         );
       }
     } catch (e) {

@@ -10,6 +10,7 @@ import 'tables/profiles.dart';
 import 'tables/reminders.dart';
 import 'tables/reports.dart';
 import 'tables/sync_outbox.dart';
+import 'tables/sync_state.dart';
 import 'tables/weight_readings.dart';
 
 part 'app_database.g.dart';
@@ -28,6 +29,7 @@ part 'app_database.g.dart';
     Reminders,
     Reports,
     SyncOutbox,
+    SyncState,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -55,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   static String _escapeKey(String key) => key.replaceAll("'", "''");
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -75,6 +77,8 @@ class AppDatabase extends _$AppDatabase {
           }
           // v4 起加入同步 Outbox。
           if (from < 4) await m.createTable(syncOutbox);
+          // v5 起加入同步游標。
+          if (from < 5) await m.createTable(syncState);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -90,6 +94,7 @@ class AppDatabase extends _$AppDatabase {
     'reminders',
     'reports',
     'sync_outbox',
+    'sync_state',
   ];
 
   Future<void> _clearAllData() async {

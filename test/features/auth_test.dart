@@ -116,7 +116,7 @@ class _FakeSyncRemote implements SyncRemote {
   Future<void> push(List<SyncChange> changes) async {}
 
   @override
-  Future<List<SyncChange>> pull() async {
+  Future<List<SyncChange>> pull({DateTime? since}) async {
     pullCalled = true;
     return const <SyncChange>[];
   }

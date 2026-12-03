@@ -43,12 +43,30 @@ class SyncService {
   }
 
   Future<int> pull() async {
-    final changes = await _remote.pull();
+    final cursor = await (_db.select(_db.syncState)
+          ..where((t) => t.id.equals('cursor')))
+        .getSingleOrNull();
+    final changes = await _remote.pull(since: cursor?.lastPulledAt);
     var applied = 0;
     for (final change in changes) {
       if (await _apply(change)) applied++;
     }
+
+    final now = DateTime.now().toUtc();
+    await _db.into(_db.syncState).insertOnConflictUpdate(
+          SyncStateCompanion(
+            id: const Value('cursor'),
+            lastPulledAt: Value(now),
+          ),
+        );
     return applied;
+  }
+
+  /// 上傳待同步並下載遠端變更。
+  Future<({int pushed, int pulled})> sync() async {
+    final pushed = await pushPending();
+    final pulled = await pull();
+    return (pushed: pushed, pulled: pulled);
   }
 
   Future<int> pendingCount() async {

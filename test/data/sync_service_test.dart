@@ -207,11 +207,24 @@ void main() {
     expect(await SyncService(db, remote).pull(), 1);
     expect(await DriftBpReadingRepository(db).listForProfile('p'), isEmpty);
   });
+  test('第二次 pull 會帶上次游標', () async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    final remote = _FakeRemote();
+    final service = SyncService(db, remote);
+
+    await service.pull();
+    await service.pull();
+
+    expect(remote.sinceCalls.first, isNull);
+    expect(remote.sinceCalls.last, isNotNull);
+  });
 }
 
 class _FakeRemote implements SyncRemote {
   List<SyncChange> pushed = <SyncChange>[];
   List<SyncChange> pulled = <SyncChange>[];
+  List<DateTime?> sinceCalls = <DateTime?>[];
 
   @override
   Future<void> push(List<SyncChange> changes) async {
@@ -219,5 +232,8 @@ class _FakeRemote implements SyncRemote {
   }
 
   @override
-  Future<List<SyncChange>> pull() async => pulled;
+  Future<List<SyncChange>> pull({DateTime? since}) async {
+    sinceCalls.add(since);
+    return pulled;
+  }
 }

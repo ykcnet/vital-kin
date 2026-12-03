@@ -25,6 +25,6 @@ class SyncChange {
 abstract interface class SyncRemote {
   Future<void> push(List<SyncChange> changes);
 
-  /// 拉取伺服器上的變更（含 payload），由本機以 updatedAt 做 LWW。
-  Future<List<SyncChange>> pull();
+  /// 拉取伺服器上 [since] 之後的變更（含 payload），由本機以 updatedAt 做 LWW。
+  Future<List<SyncChange>> pull({DateTime? since});
 }
