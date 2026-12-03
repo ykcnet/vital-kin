@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/ocr/ocr_service.dart';
 import '../../../domain/entities/weight_reading.dart';
+import '../../../domain/rules/weight_ocr.dart';
 import '../../../domain/validators/bp_input_validators.dart';
 import '../../profile/providers/profile_providers.dart';
 import '../providers/weight_providers.dart';
@@ -26,6 +30,7 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
   DateTime _measuredAt = DateTime.now();
   bool _isFasting = false;
   bool _saving = false;
+  bool _ocrBusy = false;
 
   @override
   void dispose() {
@@ -138,9 +143,46 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
     }
   }
 
+  Future<void> _pickAndRecognize() async {
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+      maxWidth: 1600,
+    );
+    if (image == null || !mounted) return;
+
+    setState(() => _ocrBusy = true);
+    try {
+      final text = await OcrService().recognize(image.path);
+      final weight = parseWeightFromText(text);
+      if (!mounted) return;
+
+      if (weight == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('辨識不到體重數字，請重拍或手動輸入')),
+        );
+        return;
+      }
+
+      setState(() => _weight.text = weight.toStringAsFixed(1));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已填入 ${weight.toStringAsFixed(1)} kg，請確認後儲存')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('辨識失敗：$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _ocrBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider);
+    final canUseOcr = defaultTargetPlatform == TargetPlatform.android;
 
     return Scaffold(
       appBar: AppBar(title: Text('新增體重${profile == null ? '' : ' · ${profile.name}'}')),
@@ -154,6 +196,20 @@ class _WeightEntryPageState extends ConsumerState<WeightEntryPage> {
             AppSpacing.md + MediaQuery.viewPaddingOf(context).bottom,
           ),
           children: <Widget>[
+            if (canUseOcr) ...<Widget>[
+              OutlinedButton.icon(
+                onPressed: _ocrBusy ? null : _pickAndRecognize,
+                icon: _ocrBusy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.document_scanner_outlined),
+                label: Text(_ocrBusy ? '辨識中…' : '拍照辨識體重計'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             TextFormField(
               controller: _weight,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
