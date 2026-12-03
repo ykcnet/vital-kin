@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../domain/entities/reminder.dart';
+import '../../domain/rules/quiet_hours.dart';
 import '../../domain/rules/reminder_schedule.dart';
 
 /// 通知排程介面；測試以假實作取代，避免碰平台通道。
@@ -12,7 +13,13 @@ abstract interface class ReminderScheduler {
   Future<bool> requestPermission();
 
   /// [skipToday] 為 true 時，今天的提醒不排（當天已有血壓紀錄）。
-  Future<void> sync(List<Reminder> reminders, {bool skipToday = false});
+  /// [quietStart]/[quietEnd] 為 `HH:mm`；落在安靜時段的提醒不排程。
+  Future<void> sync(
+    List<Reminder> reminders, {
+    bool skipToday = false,
+    String? quietStart,
+    String? quietEnd,
+  });
 
   /// 清除所有已排程提醒（刪除全部資料時使用）。
   Future<void> cancelAll();
@@ -82,7 +89,12 @@ class NotificationService implements ReminderScheduler {
   }
 
   @override
-  Future<void> sync(List<Reminder> reminders, {bool skipToday = false}) async {
+  Future<void> sync(
+    List<Reminder> reminders, {
+    bool skipToday = false,
+    String? quietStart,
+    String? quietEnd,
+  }) async {
     await init();
     // P1 僅 Android 提供每日排程；桌機版先不排程。
     if (defaultTargetPlatform != TargetPlatform.android) return;
@@ -90,7 +102,13 @@ class NotificationService implements ReminderScheduler {
       final id = reminder.type == ReminderType.bpMorning
           ? _morningId
           : _eveningId;
-      if (reminder.enabled) {
+      final quiet = isWithinQuietHours(
+        reminder.hour,
+        reminder.minute,
+        start: quietStart,
+        end: quietEnd,
+      );
+      if (reminder.enabled && !quiet) {
         await _scheduleDaily(id, reminder, skipToday: skipToday);
       } else {
         await _plugin.cancel(id: id);

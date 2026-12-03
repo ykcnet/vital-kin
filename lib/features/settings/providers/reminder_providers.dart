@@ -6,6 +6,7 @@ import '../../../data/repositories/drift_reminder_repository.dart';
 import '../../../domain/entities/reminder.dart';
 import '../../../domain/repositories/reminder_repository.dart';
 import '../../blood_pressure/providers/bp_providers.dart';
+import '../../profile/providers/profile_providers.dart';
 
 final Provider<ReminderRepository> reminderRepositoryProvider =
     Provider<ReminderRepository>(
@@ -41,9 +42,12 @@ final reminderSyncProvider = FutureProvider.family<void, String>((
       .listForProfile(profileId, from: start.toUtc(), to: end.toUtc());
 
   try {
+    final profile = ref.watch(currentProfileProvider);
     await ref.watch(reminderSchedulerProvider).sync(
           await repository.listForProfile(profileId),
           skipToday: todayReadings.isNotEmpty,
+          quietStart: profile?.quietStart,
+          quietEnd: profile?.quietEnd,
         );
   } catch (_) {
     // 通知不可用時不影響其他功能。

@@ -12,6 +12,8 @@ create table if not exists public.profiles (
   target_sbp int not null default 130,
   target_dbp int not null default 80,
   elder_mode boolean not null default false,
+  quiet_start text,
+  quiet_end text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz

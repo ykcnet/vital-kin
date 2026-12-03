@@ -142,6 +142,8 @@ class BackupService {
         'targetSbp': p.targetSbp,
         'targetDbp': p.targetDbp,
         'elderMode': p.elderMode,
+        'quietStart': p.quietStart,
+        'quietEnd': p.quietEnd,
       };
 
   Map<String, Object?> _bpToJson(BpReading r) => <String, Object?>{
@@ -181,6 +183,8 @@ class BackupService {
         targetSbp: j['targetSbp'] as int? ?? 130,
         targetDbp: j['targetDbp'] as int? ?? 80,
         elderMode: j['elderMode'] as bool? ?? false,
+        quietStart: j['quietStart'] as String?,
+        quietEnd: j['quietEnd'] as String?,
       );
 
   BpReading _bpFromJson(Map<String, dynamic> j) => BpReading(

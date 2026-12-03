@@ -14,6 +14,8 @@ class Profile {
     this.targetSbp = 130,
     this.targetDbp = 80,
     this.elderMode = false,
+    this.quietStart,
+    this.quietEnd,
   });
 
   final String id;
@@ -28,6 +30,25 @@ class Profile {
   final int targetSbp;
   final int targetDbp;
   final bool elderMode;
+
+  /// 安靜時段（`HH:mm`）；兩者皆有值才生效。
+  final String? quietStart;
+  final String? quietEnd;
+
+  /// 只清掉安靜時段，其他欄位保留。
+  Profile clearQuietHours() {
+    return Profile(
+      id: id,
+      name: name,
+      birthYear: birthYear,
+      sex: sex,
+      heightCm: heightCm,
+      targetWeightKg: targetWeightKg,
+      targetSbp: targetSbp,
+      targetDbp: targetDbp,
+      elderMode: elderMode,
+    );
+  }
 
   /// 換算年紀；未設定出生年時為 null。
   int? ageAt(DateTime now) {
@@ -44,6 +65,8 @@ class Profile {
     int? targetSbp,
     int? targetDbp,
     bool? elderMode,
+    String? quietStart,
+    String? quietEnd,
   }) {
     return Profile(
       id: id,
@@ -55,6 +78,8 @@ class Profile {
       targetSbp: targetSbp ?? this.targetSbp,
       targetDbp: targetDbp ?? this.targetDbp,
       elderMode: elderMode ?? this.elderMode,
+      quietStart: quietStart ?? this.quietStart,
+      quietEnd: quietEnd ?? this.quietEnd,
     );
   }
 }

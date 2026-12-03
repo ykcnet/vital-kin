@@ -41,6 +41,8 @@ class DriftProfileRepository implements ProfileRepository {
               targetSbp: Value(profile.targetSbp),
               targetDbp: Value(profile.targetDbp),
               elderMode: Value(profile.elderMode),
+              quietStart: Value(profile.quietStart),
+              quietEnd: Value(profile.quietEnd),
               createdAt: Value(exists?.createdAt ?? now),
               updatedAt: Value(now),
             ),
@@ -64,5 +66,7 @@ class DriftProfileRepository implements ProfileRepository {
         targetSbp: row.targetSbp,
         targetDbp: row.targetDbp,
         elderMode: row.elderMode,
+        quietStart: row.quietStart,
+        quietEnd: row.quietEnd,
       );
 }

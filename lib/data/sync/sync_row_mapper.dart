@@ -37,6 +37,8 @@ abstract final class SyncRowMapper {
       'targetSbp': 'target_sbp',
       'targetDbp': 'target_dbp',
       'elderMode': 'elder_mode',
+      'quietStart': 'quiet_start',
+      'quietEnd': 'quiet_end',
       'createdAt': 'created_at',
       'updatedAt': 'updated_at',
       'deletedAt': 'deleted_at',

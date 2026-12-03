@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   static String _escapeKey(String key) => key.replaceAll("'", "''");
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +79,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) await m.createTable(syncOutbox);
           // v5 起加入同步游標。
           if (from < 5) await m.createTable(syncState);
+          // v6 起加入安靜時段。
+          if (from < 6) {
+            await m.addColumn(profiles, profiles.quietStart);
+            await m.addColumn(profiles, profiles.quietEnd);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

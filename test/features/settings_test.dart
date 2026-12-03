@@ -56,6 +56,9 @@ void main() {
 
     expect(find.text('個人資料'), findsOneWidget);
     expect(find.text('王大明 · 目標 130/80'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('安靜時段'), 200);
+    expect(find.text('安靜時段'), findsOneWidget);
+
     await tester.scrollUntilVisible(find.text('版本'), 200);
     expect(find.text('隱私'), findsOneWidget);
     expect(find.text('版本'), findsOneWidget);
@@ -192,7 +195,12 @@ class _FakeScheduler implements ReminderScheduler {
   Future<bool> requestPermission() async => allowed;
 
   @override
-  Future<void> sync(List<Reminder> reminders, {bool skipToday = false}) async {
+  Future<void> sync(
+    List<Reminder> reminders, {
+    bool skipToday = false,
+    String? quietStart,
+    String? quietEnd,
+  }) async {
     synced = reminders;
     lastSkipToday = skipToday;
   }

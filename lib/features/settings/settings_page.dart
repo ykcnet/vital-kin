@@ -72,6 +72,74 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _pickQuietHours(
+    BuildContext context,
+    WidgetRef ref,
+    Profile profile,
+  ) async {
+    final start = await showTimePicker(
+      context: context,
+      initialTime: _timeOf(profile.quietStart) ?? const TimeOfDay(hour: 22, minute: 0),
+      helpText: '安靜時段開始',
+    );
+    if (start == null || !context.mounted) return;
+    final end = await showTimePicker(
+      context: context,
+      initialTime: _timeOf(profile.quietEnd) ?? const TimeOfDay(hour: 7, minute: 0),
+      helpText: '安靜時段結束',
+    );
+    if (end == null) return;
+
+    try {
+      await ref.read(myProfileProvider.notifier).save(
+            profile.copyWith(
+              quietStart: _formatTime(start),
+              quietEnd: _formatTime(end),
+            ),
+          );
+      ref.invalidate(reminderSyncProvider(profile.id));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('儲存失敗：$e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _clearQuietHours(
+    BuildContext context,
+    WidgetRef ref,
+    Profile profile,
+  ) async {
+    try {
+      await ref
+          .read(myProfileProvider.notifier)
+          .save(profile.clearQuietHours());
+      ref.invalidate(reminderSyncProvider(profile.id));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('儲存失敗：$e')),
+        );
+      }
+    }
+  }
+
+  TimeOfDay? _timeOf(String? value) {
+    if (value == null) return null;
+    final parts = value.split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  String _formatTime(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}';
+
   Future<void> _setReminder(
     BuildContext context,
     WidgetRef ref,
@@ -502,6 +570,28 @@ class SettingsPage extends ConsumerWidget {
                               ],
                             ),
                           ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.bedtime_outlined),
+                          title: const Text('安靜時段'),
+                          subtitle: Text(
+                            profile.quietStart == null ||
+                                    profile.quietEnd == null
+                                ? '關閉'
+                                : '${profile.quietStart}–${profile.quietEnd}'
+                                    '（此時段不提醒）',
+                          ),
+                          trailing: profile.quietStart == null
+                              ? const Icon(Icons.chevron_right)
+                              : IconButton(
+                                  onPressed: () =>
+                                      _clearQuietHours(context, ref, profile),
+                                  icon: const Icon(Icons.clear),
+                                  tooltip: '關閉安靜時段',
+                                ),
+                          onTap: () =>
+                              _pickQuietHours(context, ref, profile),
+                        ),
                       ],
                     ),
                   ),

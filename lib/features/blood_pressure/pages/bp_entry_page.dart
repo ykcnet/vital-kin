@@ -301,7 +301,12 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
       unawaited(
         ref
             .read(reminderSchedulerProvider)
-            .sync(reminders, skipToday: true)
+            .sync(
+              reminders,
+              skipToday: true,
+              quietStart: profile.quietStart,
+              quietEnd: profile.quietEnd,
+            )
             .onError((_, _) {}),
       );
 

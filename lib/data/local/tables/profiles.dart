@@ -23,6 +23,10 @@ class Profiles extends Table {
   IntColumn get targetDbp => integer().withDefault(const Constant(80))();
   BoolColumn get elderMode => boolean().withDefault(const Constant(false))();
 
+  /// 安靜時段（`HH:mm`），兩者皆有值才生效。
+  TextColumn get quietStart => text().nullable()();
+  TextColumn get quietEnd => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();

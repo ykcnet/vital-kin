@@ -135,6 +135,28 @@ class $ProfilesTable extends Profiles
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _quietStartMeta = const VerificationMeta(
+    'quietStart',
+  );
+  @override
+  late final GeneratedColumn<String> quietStart = GeneratedColumn<String>(
+    'quiet_start',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quietEndMeta = const VerificationMeta(
+    'quietEnd',
+  );
+  @override
+  late final GeneratedColumn<String> quietEnd = GeneratedColumn<String>(
+    'quiet_end',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -181,6 +203,8 @@ class $ProfilesTable extends Profiles
     targetSbp,
     targetDbp,
     elderMode,
+    quietStart,
+    quietEnd,
     createdAt,
     updatedAt,
     deletedAt,
@@ -267,6 +291,18 @@ class $ProfilesTable extends Profiles
         elderMode.isAcceptableOrUnknown(data['elder_mode']!, _elderModeMeta),
       );
     }
+    if (data.containsKey('quiet_start')) {
+      context.handle(
+        _quietStartMeta,
+        quietStart.isAcceptableOrUnknown(data['quiet_start']!, _quietStartMeta),
+      );
+    }
+    if (data.containsKey('quiet_end')) {
+      context.handle(
+        _quietEndMeta,
+        quietEnd.isAcceptableOrUnknown(data['quiet_end']!, _quietEndMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -342,6 +378,14 @@ class $ProfilesTable extends Profiles
         DriftSqlType.bool,
         data['${effectivePrefix}elder_mode'],
       )!,
+      quietStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quiet_start'],
+      ),
+      quietEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quiet_end'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -377,6 +421,10 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   final int targetSbp;
   final int targetDbp;
   final bool elderMode;
+
+  /// 安靜時段（`HH:mm`），兩者皆有值才生效。
+  final String? quietStart;
+  final String? quietEnd;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -392,6 +440,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     required this.targetSbp,
     required this.targetDbp,
     required this.elderMode,
+    this.quietStart,
+    this.quietEnd,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -420,6 +470,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     map['target_sbp'] = Variable<int>(targetSbp);
     map['target_dbp'] = Variable<int>(targetDbp);
     map['elder_mode'] = Variable<bool>(elderMode);
+    if (!nullToAbsent || quietStart != null) {
+      map['quiet_start'] = Variable<String>(quietStart);
+    }
+    if (!nullToAbsent || quietEnd != null) {
+      map['quiet_end'] = Variable<String>(quietEnd);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -451,6 +507,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       targetSbp: Value(targetSbp),
       targetDbp: Value(targetDbp),
       elderMode: Value(elderMode),
+      quietStart: quietStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quietStart),
+      quietEnd: quietEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quietEnd),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -476,6 +538,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       targetSbp: serializer.fromJson<int>(json['targetSbp']),
       targetDbp: serializer.fromJson<int>(json['targetDbp']),
       elderMode: serializer.fromJson<bool>(json['elderMode']),
+      quietStart: serializer.fromJson<String?>(json['quietStart']),
+      quietEnd: serializer.fromJson<String?>(json['quietEnd']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -496,6 +560,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       'targetSbp': serializer.toJson<int>(targetSbp),
       'targetDbp': serializer.toJson<int>(targetDbp),
       'elderMode': serializer.toJson<bool>(elderMode),
+      'quietStart': serializer.toJson<String?>(quietStart),
+      'quietEnd': serializer.toJson<String?>(quietEnd),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -514,6 +580,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     int? targetSbp,
     int? targetDbp,
     bool? elderMode,
+    Value<String?> quietStart = const Value.absent(),
+    Value<String?> quietEnd = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -531,6 +599,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     targetSbp: targetSbp ?? this.targetSbp,
     targetDbp: targetDbp ?? this.targetDbp,
     elderMode: elderMode ?? this.elderMode,
+    quietStart: quietStart.present ? quietStart.value : this.quietStart,
+    quietEnd: quietEnd.present ? quietEnd.value : this.quietEnd,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -550,6 +620,10 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       targetSbp: data.targetSbp.present ? data.targetSbp.value : this.targetSbp,
       targetDbp: data.targetDbp.present ? data.targetDbp.value : this.targetDbp,
       elderMode: data.elderMode.present ? data.elderMode.value : this.elderMode,
+      quietStart: data.quietStart.present
+          ? data.quietStart.value
+          : this.quietStart,
+      quietEnd: data.quietEnd.present ? data.quietEnd.value : this.quietEnd,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -570,6 +644,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           ..write('targetSbp: $targetSbp, ')
           ..write('targetDbp: $targetDbp, ')
           ..write('elderMode: $elderMode, ')
+          ..write('quietStart: $quietStart, ')
+          ..write('quietEnd: $quietEnd, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -590,6 +666,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     targetSbp,
     targetDbp,
     elderMode,
+    quietStart,
+    quietEnd,
     createdAt,
     updatedAt,
     deletedAt,
@@ -609,6 +687,8 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           other.targetSbp == this.targetSbp &&
           other.targetDbp == this.targetDbp &&
           other.elderMode == this.elderMode &&
+          other.quietStart == this.quietStart &&
+          other.quietEnd == this.quietEnd &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -626,6 +706,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   final Value<int> targetSbp;
   final Value<int> targetDbp;
   final Value<bool> elderMode;
+  final Value<String?> quietStart;
+  final Value<String?> quietEnd;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -642,6 +724,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.targetSbp = const Value.absent(),
     this.targetDbp = const Value.absent(),
     this.elderMode = const Value.absent(),
+    this.quietStart = const Value.absent(),
+    this.quietEnd = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -659,6 +743,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.targetSbp = const Value.absent(),
     this.targetDbp = const Value.absent(),
     this.elderMode = const Value.absent(),
+    this.quietStart = const Value.absent(),
+    this.quietEnd = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -679,6 +765,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Expression<int>? targetSbp,
     Expression<int>? targetDbp,
     Expression<bool>? elderMode,
+    Expression<String>? quietStart,
+    Expression<String>? quietEnd,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -696,6 +784,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       if (targetSbp != null) 'target_sbp': targetSbp,
       if (targetDbp != null) 'target_dbp': targetDbp,
       if (elderMode != null) 'elder_mode': elderMode,
+      if (quietStart != null) 'quiet_start': quietStart,
+      if (quietEnd != null) 'quiet_end': quietEnd,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -715,6 +805,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Value<int>? targetSbp,
     Value<int>? targetDbp,
     Value<bool>? elderMode,
+    Value<String?>? quietStart,
+    Value<String?>? quietEnd,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -732,6 +824,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       targetSbp: targetSbp ?? this.targetSbp,
       targetDbp: targetDbp ?? this.targetDbp,
       elderMode: elderMode ?? this.elderMode,
+      quietStart: quietStart ?? this.quietStart,
+      quietEnd: quietEnd ?? this.quietEnd,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -775,6 +869,12 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     if (elderMode.present) {
       map['elder_mode'] = Variable<bool>(elderMode.value);
     }
+    if (quietStart.present) {
+      map['quiet_start'] = Variable<String>(quietStart.value);
+    }
+    if (quietEnd.present) {
+      map['quiet_end'] = Variable<String>(quietEnd.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -804,6 +904,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
           ..write('targetSbp: $targetSbp, ')
           ..write('targetDbp: $targetDbp, ')
           ..write('elderMode: $elderMode, ')
+          ..write('quietStart: $quietStart, ')
+          ..write('quietEnd: $quietEnd, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -6019,6 +6121,8 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   Value<int> targetSbp,
   Value<int> targetDbp,
   Value<bool> elderMode,
+  Value<String?> quietStart,
+  Value<String?> quietEnd,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -6036,6 +6140,8 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<int> targetSbp,
   Value<int> targetDbp,
   Value<bool> elderMode,
+  Value<String?> quietStart,
+  Value<String?> quietEnd,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -6217,6 +6323,16 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<bool> get elderMode => $composableBuilder(
     column: $table.elderMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quietStart => $composableBuilder(
+    column: $table.quietStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quietEnd => $composableBuilder(
+    column: $table.quietEnd,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6450,6 +6566,16 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get quietStart => $composableBuilder(
+    column: $table.quietStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quietEnd => $composableBuilder(
+    column: $table.quietEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6509,6 +6635,14 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<bool> get elderMode =>
       $composableBuilder(column: $table.elderMode, builder: (column) => column);
+
+  GeneratedColumn<String> get quietStart => $composableBuilder(
+    column: $table.quietStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get quietEnd =>
+      $composableBuilder(column: $table.quietEnd, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6716,6 +6850,8 @@ class $$ProfilesTableTableManager
                 Value<int> targetSbp = const Value.absent(),
                 Value<int> targetDbp = const Value.absent(),
                 Value<bool> elderMode = const Value.absent(),
+                Value<String?> quietStart = const Value.absent(),
+                Value<String?> quietEnd = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6732,6 +6868,8 @@ class $$ProfilesTableTableManager
                 targetSbp: targetSbp,
                 targetDbp: targetDbp,
                 elderMode: elderMode,
+                quietStart: quietStart,
+                quietEnd: quietEnd,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6750,6 +6888,8 @@ class $$ProfilesTableTableManager
                 Value<int> targetSbp = const Value.absent(),
                 Value<int> targetDbp = const Value.absent(),
                 Value<bool> elderMode = const Value.absent(),
+                Value<String?> quietStart = const Value.absent(),
+                Value<String?> quietEnd = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6766,6 +6906,8 @@ class $$ProfilesTableTableManager
                 targetSbp: targetSbp,
                 targetDbp: targetDbp,
                 elderMode: elderMode,
+                quietStart: quietStart,
+                quietEnd: quietEnd,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
