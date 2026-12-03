@@ -18,15 +18,6 @@ class VitalKinApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'VitalKin',
       theme: AppTheme.build(elderMode: elderMode),
-      builder: (context, child) {
-        if (!elderMode || child == null) return child ?? const SizedBox.shrink();
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: const TextScaler.linear(1.5),
-          ),
-          child: child,
-        );
-      },
       routerConfig: router,
     );
   }

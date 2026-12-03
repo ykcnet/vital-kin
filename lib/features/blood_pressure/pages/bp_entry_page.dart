@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
@@ -115,6 +119,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
     if (!_formKey.currentState!.validate()) return;
     final profile = ref.read(currentProfileProvider);
     if (profile == null) return;
+    final elder = profile.elderMode;
 
     setState(() => _saving = true);
     if (!await _confirmDuplicate()) {
@@ -151,6 +156,8 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
       ref.invalidate(bpReadingsProvider(profile.id));
 
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final container = ProviderScope.containerOf(context, listen: false);
       if (assessment.needsAttention) {
         await showDialog<void>(
           context: context,
@@ -166,7 +173,30 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
           ),
         );
       }
-      if (mounted) context.pop();
+      if (!mounted) return;
+      if (elder) {
+        await _celebrateSave();
+        if (!mounted) return;
+        context.pop();
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text('血壓已記錄'),
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: '復原',
+              onPressed: () async {
+                await container
+                    .read(bpReadingRepositoryProvider)
+                    .delete(reading.id);
+                container.invalidate(latestBpProvider);
+                container.invalidate(bpReadingsProvider(profile.id));
+              },
+            ),
+          ),
+        );
+      } else {
+        context.pop();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
@@ -174,6 +204,49 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
           SnackBar(content: Text('儲存失敗：$e')),
         );
       }
+    }
+  }
+
+  Future<void> _celebrateSave() async {
+    unawaited(HapticFeedback.mediumImpact());
+    unawaited(_speakSaved());
+    if (!mounted) return;
+
+    unawaited(
+      showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 150),
+        pageBuilder: (context, _, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(Icons.check_circle, size: 140, color: Colors.white),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                '已記錄',
+                style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (mounted) Navigator.of(context, rootNavigator: true).pop();
+  }
+
+  Future<void> _speakSaved() async {
+    try {
+      final tts = FlutterTts();
+      await tts.setLanguage('zh-TW');
+      await tts.speak('已記錄');
+    } catch (_) {
+      // 語音不可用時仍完成儲存流程。
     }
   }
 
@@ -186,10 +259,12 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
     FocusNode? focusNode,
     FocusNode? nextFocus,
     bool optional = false,
+    bool autofocus = false,
   }) {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
+      autofocus: autofocus,
       keyboardType: TextInputType.number,
       textInputAction: action,
       textAlign: TextAlign.center,
@@ -214,6 +289,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider);
+    final elder = profile?.elderMode ?? false;
     final level = _sbp.text.isEmpty || _dbp.text.isEmpty
         ? null
         : classifyBp(
@@ -246,6 +322,7 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
                 return error == null ? null : _message(error);
               },
               nextFocus: _dbpFocus,
+              autofocus: elder,
             ),
             const SizedBox(height: AppSpacing.md),
             _numberField(
@@ -279,19 +356,22 @@ class _BpEntryPageState extends ConsumerState<BpEntryPage> {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ],
-            const SizedBox(height: AppSpacing.md),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('量測時間'),
-              subtitle: Text(
-                '${_measuredAt.year}/${_measuredAt.month}/${_measuredAt.day} '
-                '${_measuredAt.hour.toString().padLeft(2, '0')}:'
-                '${_measuredAt.minute.toString().padLeft(2, '0')}',
+            if (!elder) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('量測時間'),
+                subtitle: Text(
+                  '${_measuredAt.year}/${_measuredAt.month}/${_measuredAt.day} '
+                  '${_measuredAt.hour.toString().padLeft(2, '0')}:'
+                  '${_measuredAt.minute.toString().padLeft(2, '0')}',
+                ),
+                trailing: const Icon(Icons.schedule),
+                onTap: _pickTime,
               ),
-              trailing: const Icon(Icons.schedule),
-              onTap: _pickTime,
-            ),
-            ExpansionTile(
+            ],
+            if (!elder)
+              ExpansionTile(
               title: const Text('更多（手臂、姿勢、用藥、備註）'),
               tilePadding: EdgeInsets.zero,
               children: <Widget>[

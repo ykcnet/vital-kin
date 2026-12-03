@@ -31,6 +31,9 @@ class DashboardPage extends ConsumerWidget {
               onCreate: () => context.push('/profile'),
             );
           }
+          if (profile.elderMode) {
+            return const _ElderHome();
+          }
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: const <Widget>[
@@ -148,6 +151,67 @@ class _WeightCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _ElderHome extends ConsumerWidget {
+  const _ElderHome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncLatest = ref.watch(latestBpProvider);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              '今天量了嗎？',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            asyncLatest.when(
+              loading: () => const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(),
+              ),
+              error: (e, _) => Text('讀取失敗：$e'),
+              data: (reading) => Text(
+                reading == null
+                    ? '今天還沒量'
+                    : _elderReadingLabel(reading),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            SizedBox(
+              width: double.infinity,
+              height: 96,
+              child: FilledButton.icon(
+                onPressed: () => context.push('/bp/new'),
+                icon: const Icon(Icons.add, size: 40),
+                label: const Text(
+                  '記錄血壓',
+                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _elderReadingLabel(BpReading reading) {
+    final local = reading.measuredAt.toLocal();
+    return '${local.month}/${local.day} '
+        '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')} · '
+        '${reading.systolic}/${reading.diastolic}';
   }
 }
 
