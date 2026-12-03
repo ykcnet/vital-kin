@@ -96,4 +96,43 @@ void main() {
     expect(find.text('摘要 · 7 天'), findsWidgets);
     expect(find.text('筆數'), findsOneWidget);
   });
+
+  testWidgets('14 天以上同時有體重與血壓時顯示觀察', (tester) async {
+    final db = AppDatabase.withExecutor(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpApp(tester, db);
+    await createProfile(tester);
+
+    final profile = await DriftProfileRepository(db).get();
+    final profileId = profile!.id;
+    final bp = DriftBpReadingRepository(db);
+    final weights = DriftWeightReadingRepository(db);
+    final now = DateTime.now();
+    for (var day = 0; day < 14; day++) {
+      await bp.save(
+        BpReading(
+          id: 'ib$day',
+          profileId: profileId,
+          measuredAt: now.subtract(Duration(days: day)).toUtc(),
+          systolic: 130 - day,
+          diastolic: 80,
+        ),
+      );
+      await weights.save(
+        WeightReading(
+          id: 'iw$day',
+          profileId: profileId,
+          measuredAt: now.subtract(Duration(days: day)).toUtc(),
+          weightKg: 70 - day * 0.5,
+        ),
+      );
+    }
+
+    await openTrends(tester);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('觀察 · 體重與收縮壓'), findsOneWidget);
+    expect(find.textContaining('觀察到關聯'), findsOneWidget);
+  });
 }

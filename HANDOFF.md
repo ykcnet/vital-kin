@@ -32,7 +32,8 @@
 - F-15 遠端同步程式：Outbox 推送帶完整欄位、pull 以 `updatedAt` LWW 套用（含軟刪除）、camelCase↔snake_case 映射、Supabase remote；設定頁登入後可「立即同步」
 - F-15 pull 游標：schema v5 `sync_state`，第二次起只抓 `updated_at` 之後的變更；`sync()` 整合推送＋拉取
 - F-15 自動同步：App 啟動或登入後自動同步一次，成功後刷新血壓／體重／提醒
-- 測試：125 個全綠（含 LWW、游標、欄位映射、立即同步）；`flutter analyze` 零問題
+- F-07 洞察（體重↔收縮壓）：30 天內同日平均做線性迴歸，樣本 <14 天不顯示；分析頁顯示斜率、相關係數與「非因果」提醒
+- 測試：129 個全綠（含洞察與趨勢卡）；`flutter analyze` 零問題
 - `git init` 完成，首個 commit `bfc7381`（Phase 1 MVP），工作區乾淨
 
 ### [待決]

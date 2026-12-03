@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_theme.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/rules/bp_summary.dart';
+import '../../domain/rules/insights.dart';
 import '../../domain/rules/trend_series.dart';
 import '../../domain/rules/weight_summary.dart';
 import '../blood_pressure/providers/bp_providers.dart';
@@ -105,6 +106,7 @@ class _BpTrendState extends ConsumerState<_BpTrend> {
                   ),
                   if (summary != null)
                     _BpSummaryCard(summary: summary, window: _window),
+                  _WeightBpInsightCard(profileId: widget.profile.id),
                 ],
               );
             },
@@ -611,6 +613,64 @@ class _WeightSummaryCard extends StatelessWidget {
                 value: '${summary.lowestKg.toStringAsFixed(1)} kg',
               ),
               _SummaryRow(label: '筆數', value: '${summary.count} 筆'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeightBpInsightCard extends ConsumerWidget {
+  const _WeightBpInsightCard({required this.profileId});
+
+  final String profileId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bp = ref.watch(bpReadingsProvider(profileId)).value;
+    final weight = ref.watch(weightReadingsProvider(profileId)).value;
+    if (bp == null || weight == null) return const SizedBox.shrink();
+
+    final insight = analyzeWeightBp(
+      bpReadings: bp,
+      weightReadings: weight,
+      today: DateTime.now(),
+    );
+    if (insight == null) return const SizedBox.shrink();
+
+    final rising = insight.slopeMmHgPerKg > 0;
+    final text = rising
+        ? '體重每增加 1 kg，收縮壓平均上升 '
+            '${insight.slopeMmHgPerKg.toStringAsFixed(1)} mmHg'
+        : '體重每減少 1 kg，收縮壓平均下降 '
+            '${insight.slopeMmHgPerKg.abs().toStringAsFixed(1)} mmHg';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '觀察 · 體重與收縮壓',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(text),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'r = ${insight.correlation.toStringAsFixed(2)}、'
+                '${insight.sampleDays} 天；觀察到關聯，非因果。',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ),
         ),
